@@ -1,11 +1,13 @@
 /* Brainrot Boxing rules. No page code in here, so it can be simulated on its own. Times are in milliseconds.
    The one rule to learn: when the ! shows, a punch is coming. Dodge it. The rest of the time, punch.
-   A rival can also pull a glove back and wait, throw two or three in a row, or fake it (no !, no punch). */
-const HEARTS = 3;
+   A rival can also pull a glove back and wait, throw two or three in a row, or fake it (no !, no punch).
+   And a rival can guard: gloves up, punches bounce off, and hitting the guard too often brings a quick counter. */
+const HEARTS = 3; // for the whole run: they never come back
 const CLOCK = 30000; // knock them out before the bell
 const PUNCH_GAP = 90; // the fastest anyone can punch
 const SWING = 110; // the last part of the warning, when the glove is flying
 const REST = 180; // after a dodge that dodged nothing, before the next one
+const BLOCKS = 3; // punches into a guard before the counter comes
 const STUN = 450; // after taking a punch
 const fade = (from, to, level, over) => to + (from - to) * Math.exp(-(level - 1) / over); // starts at `from`, closes in on `to`
 
@@ -13,20 +15,21 @@ function fightSpec(level) {
   return {
     level,
     hp: Math.min(196, 70 + (level - 1) * 8), // punches it takes, before doubles
-    warn: fade(850, 370, level, 6) - Math.min(70, Math.max(0, level - 15) * 5), // from the ! to the punch landing
+    warn: fade(800, 370, level, 5) - Math.min(70, Math.max(0, level - 15) * 5), // from the ! to the punch landing
     again: fade(660, 400, level, 7), // from one punch to the next in a combination
-    duck: fade(700, 400, level, 5), // how long a dodge lasts
-    gap: fade(1900, 650, level, 7), // average wait between attacks
-    open: fade(1050, 600, level, 7), // how long they're wide open after a dodge
-    odds: { slow: level < 3 ? 0 : 0.28, two: level < 5 ? 0 : 0.28, fake: level < 7 ? 0 : 0.2, three: level < 10 ? 0 : 0.14 },
-    news: { 3: 'slow', 5: 'two', 7: 'fake', 10: 'three' }[level], // the first attack shows off the new trick
+    duck: fade(660, 400, level, 4), // how long a dodge lasts
+    gap: fade(1700, 600, level, 6), // average wait between attacks
+    open: fade(1000, 600, level, 6), // how long they're wide open after a dodge
+    guard: 700 + Math.min(500, level * 40), // how long a guard stays up
+    odds: { slow: level < 2 ? 0 : 0.2, guard: level < 3 ? 0 : 0.24, two: level < 4 ? 0 : 0.2, fake: level < 6 ? 0 : 0.14, three: level < 8 ? 0 : 0.14 },
+    news: { 2: 'slow', 3: 'guard', 4: 'two', 6: 'fake', 8: 'three' }[level], // the first attack shows off the new trick
   };
 }
 
 class Fight {
-  constructor(spec, rnd = Math.random) {
-    Object.assign(this, { spec, rnd, t: 0, hp: spec.hp, hearts: HEARTS, left: CLOCK, over: '', punches: 0, combo: 0, points: 0, dodges: 0 });
-    this.state = 'wait'; // wait, pull (glove back, no ! yet), warn (! showing), open
+  constructor(spec, hearts = HEARTS, rnd = Math.random) {
+    Object.assign(this, { spec, rnd, t: 0, hp: spec.hp, hearts, came: hearts, left: CLOCK, over: '', punches: 0, combo: 0, points: 0, dodges: 0 });
+    this.state = 'wait'; // wait, pull (glove back, no ! yet), warn (! showing), open, guard
     this.until = 1100 + rnd() * 500;
     this.first = true;
     this.duckUntil = this.duckReady = this.stunUntil = 0;
@@ -40,6 +43,15 @@ class Fight {
   punch() {
     if (this.over || this.ducking || this.t < this.stunUntil || this.t - this.last < PUNCH_GAP) return null;
     this.last = this.t;
+    if (this.state === 'guard') {
+      this.combo = 0;
+      if (++this.blocks >= BLOCKS) { // here comes the counter
+        this.kind = 'counter';
+        this.hits = 1;
+        this.warn(this.spec.warn * 0.9);
+      }
+      return { blocked: true, pts: 0 };
+    }
     this.punches++;
     const hard = this.open, pts = 10 * this.times * (hard ? 2 : 1);
     this.combo++;
@@ -48,7 +60,7 @@ class Fight {
     if (!this.hp) {
       this.over = 'won';
       this.quick = Math.ceil(this.left / 1000) * 20;
-      this.clean = this.hearts === HEARTS ? 300 : 0;
+      this.clean = this.hearts === this.came ? 300 : 0;
       this.points += this.quick + this.clean;
     }
     return { hard, pts };
@@ -64,13 +76,17 @@ class Fight {
     this.say('duck');
   }
   attack() {
-    const o = this.spec.odds, r = this.rnd();
-    let kind = r < o.slow ? 'slow' : r < o.slow + o.two ? 'two' : r < o.slow + o.two + o.fake ? 'fake' : r < o.slow + o.two + o.fake + o.three ? 'three' : 'one';
+    let r = this.rnd(), kind = 'one';
+    for (const [k, odds] of Object.entries(this.spec.odds)) { if (r < odds) { kind = k; break; } r -= odds; }
     if (this.first && this.spec.news) kind = this.spec.news;
     this.first = false;
     this.kind = kind;
     this.hits = { two: 2, three: 3 }[kind] || 1;
-    if (kind === 'slow' || kind === 'fake') {
+    if (kind === 'guard') {
+      this.blocks = 0;
+      this.go('guard', this.spec.guard * (0.8 + this.rnd() * 0.5));
+      this.say('guard');
+    } else if (kind === 'slow' || kind === 'fake') {
       const ms = 350 + this.rnd() * 650;
       this.go('pull', ms);
       this.say('pull', { ms });
@@ -95,6 +111,7 @@ class Fight {
   next() {
     if (this.state === 'wait') return this.attack();
     if (this.state === 'open') { this.say('closed'); return this.wait(); }
+    if (this.state === 'guard') { this.say('lowered'); return this.wait(0.6); }
     if (this.state === 'pull') {
       if (this.kind !== 'fake') return this.warn(this.spec.warn);
       this.say('fake');
