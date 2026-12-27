@@ -277,4 +277,6 @@ addEventListener('hashchange', readHash);
 setMute(muted);
 readHash();
 if (ALL_GAMES) $('warn').firstElementChild.append(Object.assign(document.createElement('a'), { href: '../', textContent: 'Not for you? Back to all games' }));
+$('enter').disabled = false; // it says Loading until every file has arrived
+$('enter').textContent = 'I understand, let me in';
 $('enter').onclick = () => { $('warn').remove(); welcome(); };

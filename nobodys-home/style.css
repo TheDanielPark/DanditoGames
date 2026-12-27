@@ -87,6 +87,7 @@ input::placeholder{color:#6d5f49}
 #warn h2{font-size:clamp(48px,15vw,76px);line-height:1;color:var(--red)}
 #warn .lead{font-size:26px;line-height:1.2;color:var(--candle)}
 #warn button{padding:0 26px;min-height:60px}
+#warn button:disabled{opacity:.6;cursor:default}
 #warn a{color:#cfc5ad;font-size:19px;padding:10px}
 @media(max-height:620px){
   #warn{font-size:17px;line-height:1.25}#warn>div{gap:10px;max-width:680px}#wd{gap:8px;max-width:680px}#warn h2{font-size:36px}#warn .lead{font-size:21px}#warn button{min-height:48px}
