@@ -10,3 +10,5 @@ Quick games to play in the browser, on a phone or a computer: https://thedanielp
 - **Brainrot Boxing**: punch fast, dodge faster
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
+
+Before a push, run `python3 tools/stamp.py`, so browsers load the changed files right away.
