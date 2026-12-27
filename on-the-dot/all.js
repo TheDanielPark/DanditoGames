@@ -1,11 +1,29 @@
-/* A way back to the page with every game. Private copies have no such page, so they show nothing */
-const ALL_GAMES = window.LEADERBOARD?.url ? '<a class="all" href="../">All games</a>' : '';
-{
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.all{justify-self:center;align-self:center;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;color:inherit;font-weight:700;text-underline-offset:4px}' }));
+/* The ways back to the page with every game: a home button that's always on screen, and a button on the cards.
+   Private copies have no such page, so they show neither */
+const HOME_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 1.500 12H5v9h5.500v-6h3v6H19v-9h3.500Z" fill="currentColor"/></svg>';
+const ALL_GAMES = window.LEADERBOARD?.url ? `<a class="all" href="../">${HOME_ICON}All games</a>` : '';
+if (ALL_GAMES) {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: `
+    #over .all{justify-self:center;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:3px solid;border-radius:99px;color:inherit;font-weight:700;font-size:17px;line-height:1;text-decoration:none}
+    .back{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#1d1230;color:#fff8e6;pointer-events:auto;touch-action:manipulation}
+    .back:focus-visible,#over .all:focus-visible{outline:3px solid #fff;outline-offset:2px}
+    header:not(#hud)>.back{margin-right:8px}header:not(#hud)>h1{margin-right:auto}
+    @media(max-width:459px){header:not(#hud)>h1{font-size:min(6vw,27px)}}
+    @media(max-width:374px){header:not(#hud)>h1{display:none}}
+    #tools .back{width:44px;height:44px;border-radius:14px}#tools .lead{display:flex;gap:8px}` }));
+  const back = Object.assign(document.createElement('a'), { className: 'back', href: '../', innerHTML: HOME_ICON });
+  back.setAttribute('aria-label', 'All games');
+  const pause = document.getElementById('pause');
+  if (pause) { // Heat Check and Skiball: beside the pause button
+    const lead = Object.assign(document.createElement('div'), { className: 'lead' });
+    pause.replaceWith(lead); lead.append(back, pause);
+  } else document.querySelector('header').prepend(back);
+
   let shown = 0;
   new MutationObserver(() => { shown = performance.now(); }).observe(document.getElementById('over'), { childList: true, subtree: true });
   // a tap left over from playing must not leave the game when a card has just opened
   addEventListener('click', (e) => { if (e.target.closest?.('.all') && performance.now() - shown < 500) e.preventDefault(); }, true);
-  // Enter on the link follows it instead of pressing the card's main button
-  addEventListener('keydown', (e) => { if (e.target.closest?.('.all')) e.stopImmediatePropagation(); }, true);
+  // a press on either way home is never also a shot, a punch or a swipe
+  for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown'])
+    addEventListener(type, (e) => { if (e.target.closest?.('.all,.back')) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 }
