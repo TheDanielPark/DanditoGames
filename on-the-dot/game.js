@@ -172,10 +172,11 @@ function showResult(fresh, saved) {
      ${fresh ? '<p class="fresh">New best!</p>' : ''}
      <p>${S.late}${fresh || S.practice || !best ? '' : ` Your best is level ${best}.`}</p>
      ${S.practice ? '<p class="note">Practice run, so this score isn’t kept.</p>' : saved ? '<p>Score sent.</p>' : `<form id="save"><input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${esc(board.name)}"><button>Save score</button></form><p class="note" id="oops" role="alert" hidden></p>`}
-     <button id="again" class="main">Play again</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
+     <button id="again" class="main">Play again</button><button id="start">Start screen</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
     again,
   );
   on('again', again);
+  on('start', toStart);
   on('list', () => showBoard(() => showResult(fresh, saved)));
   if ($('save'))
     $('save').onsubmit = async (e) => {
@@ -195,9 +196,24 @@ function showResult(fresh, saved) {
     };
 }
 function again() { shut(); play(); }
+/* The screen the game opens with */
+const WELCOME = [$('title').textContent, $('say').textContent];
+function welcome() {
+  stopClock();
+  Object.assign(S, { mode: 'home', level: 1, dots: 0 });
+  document.body.dataset.room = 0;
+  lights(true); mood('awake'); pose('');
+  Digits.color('#ffe9a8'); Digits.fade(1); Digits.show('0.00');
+  sign(...WELCOME);
+  gauge(marginOf(1));
+  button('Play');
+  hud();
+}
+function toStart() { shut(); welcome(); }
 async function showBoard(backTo, mine) {
-  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol><button id="ok" class="main">Done</button>', backTo);
-  on('ok', backTo);
+  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol>' + (mine ? '<button id="again" class="main">Play again</button><button id="start">Start screen</button>' + ALL_GAMES : '<button id="ok" class="main">Done</button>'), backTo);
+  if (mine) { on('again', again); on('start', toStart); } // after saving a run
+  else on('ok', backTo);
   const list = $('rows'), msg = $('msg');
   try {
     const rows = await board.top();
@@ -298,7 +314,4 @@ addEventListener('hashchange', readHash);
 /* ---------- start ---------- */
 setMute(store.get('mute', false));
 readHash();
-hud();
-mood('awake');
-Digits.show('0.00');
-gauge(marginOf(1));
+welcome();

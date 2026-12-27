@@ -283,6 +283,7 @@ function button(label, off) {
   $('drop').textContent = label;
   $('drop').disabled = !!off;
 }
+const WELCOME = [$('level').textContent, $('say').textContent];
 /* Set up the belt for the current level and let it roll */
 function setLevel() {
   const spec = levelSpec(S.level);
@@ -472,10 +473,11 @@ function showResult(fresh, saved) {
      ${fresh ? '<p class="fresh">New best!</p>' : ''}
      <p>${n} plushie${n === 1 ? '' : 's'} won, ${S.perfects} dead center${S.practice || !best ? '' : `. Your best is level ${best}`}.</p>
      ${S.practice ? '<p class="note">Practice run, so this score isn’t kept.</p>' : saved ? '<p>Score saved.</p>' : `<form id="save"><input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${esc(board.name)}"><button>Save score</button></form><p class="note" id="oops" hidden></p>`}
-     <button id="again" class="main">Play again</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
+     <button id="again" class="main">Play again</button><button id="start">Start screen</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
     again,
   );
   on('again', again);
+  on('start', toStart);
   on('list', () => showBoard(() => showResult(fresh, saved)));
   if ($('save'))
     $('save').onsubmit = async (e) => {
@@ -498,9 +500,23 @@ function again() {
   shut();
   play();
 }
+/* Back to the screen the game opens with */
+function toStart() {
+  shut();
+  Object.assign(S, { mode: 'home', level: 1, caught: [], perfects: 0 });
+  bits = [];
+  tweens = [];
+  setLevel();
+  S.belt.mix = 0;
+  sign(...WELCOME);
+  hud();
+  button('Play');
+  run();
+}
 async function showBoard(backTo, mine) {
-  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol><button id="ok" class="main">Done</button>', backTo);
-  on('ok', backTo);
+  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol>' + (mine ? '<button id="again" class="main">Play again</button><button id="start">Start screen</button>' + ALL_GAMES : '<button id="ok" class="main">Done</button>'), backTo);
+  if (mine) { on('again', again); on('start', toStart); } // after saving a run
+  else on('ok', backTo);
   const list = $('rows');
   try {
     const rows = await board.top();

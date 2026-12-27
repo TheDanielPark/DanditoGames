@@ -163,8 +163,8 @@ function results() {
   card(`<h2>${practice ? 'Practice over' : `You reached level ${reached}`}</h2><div class="huge">${score}</div>${record ? '<div class="new">New best run!</div>' : practice ? '<p>Practice scores aren’t saved.</p>' : `<p>Total points. Your best run is level ${best.level} with ${best.score}.</p>`}
 <div class="rows levels">${history.map(h => `<div><span>Level ${h.round.n}<small>${h.round.name.replace('!', '')}</small></span><b>${h.points} / ${h.round.goal}</b></div>`).reverse().join('')}</div>
 ${score && !practice ? `<form id="post"><label for="name">Post it to the top scores</label><input id="name" maxlength="16" autocomplete="nickname" placeholder="Your nickname"><button id="send">Post</button><p id="note" role="status"></p></form>` : ''}
-<button class="go">Play again</button><button class="alt" id="top">Top scores</button>${ALL_GAMES}`, start);
-  $('top').onclick = () => scores(); if (!$('post')) return;
+<button class="go">Play again</button><div class="pair"><button class="alt" id="home">Start screen</button><button class="alt" id="top">Top scores</button></div>${ALL_GAMES}`, start);
+  $('home').onclick = toStart; $('top').onclick = () => scores(); if (!$('post')) return;
   $('name').value = board.name; const mine = score, level = reached;
   $('post').onsubmit = async e => {
     e.preventDefault(); const name = board.clean($('name').value), send = $('send'), note = $('note');
@@ -174,8 +174,11 @@ ${score && !practice ? `<form id="post"><label for="name">Post it to the top sco
     catch (err) { console.warn('Top scores:', err); send.disabled = false; send.textContent = 'Try again'; note.textContent = /too many scores/i.test(err.message) ? 'The board is busy. Wait a minute and try again.' : 'That didn’t post. Check your connection and try again.'; }
   };
 }
+// back to the screen the game opens with
+function toStart() { if (performance.now() - opened < 350) return; banner(''); hint(''); score = points = 0; got = []; history = []; ball = null; round = Engine.level(1); drawMachine(); hud(); menu(); run(); }
 async function scores(mine) {
-  card(`<h2>Top scores</h2><p id="note" role="status">Loading scores...</p><ol id="list"></ol><button class="go">Play</button>`, start);
+  card(`<h2>Top scores</h2><p id="note" role="status">Loading scores...</p><ol id="list"></ol><button class="go">${mine ? 'Play again' : 'Play'}</button><button class="alt" id="home">Start screen</button>${mine ? ALL_GAMES : ''}`, start);
+  $('home').onclick = toStart;
   const list = $('list'), note = $('note'), named = r => r.name.trim().toLowerCase() == mine.name.toLowerCase(), same = r => mine && named(r) && r.score == mine.score && (r.level || 1) == mine.level;
   try {
     const rows = await board.top(); if (!list.isConnected) return;

@@ -304,10 +304,11 @@ function showResult(fresh, saved) {
      ${fresh ? '<p class="fresh">New best!</p>' : ''}
      <p>${S.why}${fresh || S.practice || !best.level ? '' : ` Your best is level ${best.level} with ${best.score} points.`}</p>
      ${S.practice ? '<p class="note">Practice run, so this score isn’t kept.</p>' : saved ? '<p>Score saved.</p>' : keep ? `<form id="save"><input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${esc(board.name)}"><button>Save score</button></form><p class="note" id="oops" role="alert" hidden></p>` : ''}
-     <button id="again" class="main">Play again</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
+     <button id="again" class="main">Play again</button><button id="start">Start screen</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
     again,
   );
   on('again', again);
+  on('start', toStart);
   on('list', () => showBoard(() => showResult(fresh, saved)));
   if ($('save'))
     $('save').onsubmit = async (e) => {
@@ -327,9 +328,23 @@ function showResult(fresh, saved) {
     };
 }
 function again() { shut(); play(); }
+/* The screen the game opens with */
+function welcome() {
+  clearTimeout(timer);
+  Object.assign(S, { mode: 'home', level: 1, spec: levelSpec(1), arrows: ARROWS, score: 0, free: true, why: '' });
+  $('stuck').innerHTML = $('aimed').innerHTML = '';
+  $('shot').style.visibility = 'hidden';
+  loaded = true; pulled = 0;
+  classes(); hud(); windy(); clock(); pop('');
+  layout();
+  drawBow();
+  hint('Hold to draw, steady your aim, let go to shoot.');
+}
+function toStart() { shut(); welcome(); }
 async function showBoard(backTo, mine) {
-  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol><button id="ok" class="main">Done</button>', backTo);
-  on('ok', backTo);
+  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol>' + (mine ? '<button id="again" class="main">Play again</button><button id="start">Start screen</button>' + ALL_GAMES : '<button id="ok" class="main">Done</button>'), backTo);
+  if (mine) { on('again', again); on('start', toStart); } // after saving a run
+  else on('ok', backTo);
   const list = $('rows'), msg = $('msg');
   try {
     const rows = await board.top();
@@ -463,12 +478,6 @@ addEventListener('hashchange', readHash);
 /* ---------- start ---------- */
 setMute(store.get('mute', false));
 readHash();
-$('shot').style.visibility = 'hidden';
-classes();
-hud();
-windy();
-layout();
-drawBow();
-hint('Hold to draw, steady your aim, let go to shoot.');
+welcome();
 let sizing = 0;
 new ResizeObserver(() => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { layout(); drawBow(); }); }).observe(range);

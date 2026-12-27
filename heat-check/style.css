@@ -107,3 +107,5 @@ svg{display:block;overflow:visible}
 
 #fps{position:fixed;z-index:9;left:6px;bottom:6px;max-width:calc(100% - 12px);padding:6px 10px;border-radius:8px;background:#000c;color:#fff;font:14px/1.35 system-ui,sans-serif;pointer-events:none;user-select:text}
 @media(max-height:600px){#card h1+.pic{display:none}}
+
+#card .pair{display:flex;justify-content:center;gap:8px}

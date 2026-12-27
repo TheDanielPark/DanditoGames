@@ -260,8 +260,8 @@ function results() {
   card(`<h2>${practice ? 'Practice' : 'Final score'}</h2><div class="huge">${score}</div>${record ? '<div class="new">New best!</div>' : `<p>Your best is ${best}</p>`}<p>Best streak ${bestStreak}, streak points ${extra}</p>
 <div class="rows">${SPOTS.map((s, i) => (i == FULL ? !wide : practice) ? '' : `<div><span>${s.name}<small>${stats[i].made} of ${stats[i].shots} made, ${stats[i].green} green</small></span><b>${stats[i].made * s.pts}</b></div>`).join('')}</div>
 ${practice ? '<p>Practice scores aren’t kept.</p>' : !wide ? `<p>${OPENS - score} more ${OPENS - score == 1 ? 'point' : 'points'} would have opened full court.</p>` : ''}${score && !practice ? `<form id="post"><label for="name">Post it to the top scores</label><input id="name" maxlength="16" autocomplete="nickname" placeholder="Your nickname"><button id="send">Post</button><p id="note" role="status"></p></form>` : ''}
-<button class="go">Play again</button><button class="alt" id="top">Top scores</button>${ALL_GAMES}`, start);
-  $('top').onclick = () => scores(); if (!score || practice) return;
+<button class="go">Play again</button><div class="pair"><button class="alt" id="home">Start screen</button><button class="alt" id="top">Top scores</button></div>${ALL_GAMES}`, start);
+  $('home').onclick = toStart; $('top').onclick = () => scores(); if (!score || practice) return;
   $('name').value = board.name; const mine = score;
   $('post').onsubmit = async e => {
     e.preventDefault(); const name = board.clean($('name').value), send = $('send'), note = $('note');
@@ -271,8 +271,11 @@ ${practice ? '<p>Practice scores aren’t kept.</p>' : !wide ? `<p>${OPENS - sco
     catch (err) { console.warn('Top scores:', err); send.disabled = false; send.textContent = 'Try again'; note.textContent = /too many scores/i.test(err.message) ? 'The board is busy. Wait a minute and try again.' : 'That didn’t post. Check your connection and try again.'; }
   };
 }
+// back to the screen the game opens with
+function toStart() { if (performance.now() - opened < 350) return; spot = 0; left = SPOTS[0].secs; score = 0; practice = false; setStreak(0); mark.on = false; $('mark').className = ''; drawSpot(); hud(); menu(); }
 async function scores(mine) {
-  card(`<h2>Top scores</h2><p id="note" role="status">Loading scores...</p><ol id="list"></ol><button class="go">Play</button>`, start);
+  card(`<h2>Top scores</h2><p id="note" role="status">Loading scores...</p><ol id="list"></ol><button class="go">${mine ? 'Play again' : 'Play'}</button><button class="alt" id="home">Start screen</button>${mine ? ALL_GAMES : ''}`, start);
+  $('home').onclick = toStart;
   const list = $('list'), note = $('note'), same = r => r.name.trim().toLowerCase() == mine.name.toLowerCase();
   try {
     const rows = await board.top(); if (!list.isConnected) return;

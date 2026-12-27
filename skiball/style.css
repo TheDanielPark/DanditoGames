@@ -96,3 +96,5 @@ svg{display:block;overflow:visible}
 #list i,#list span{grid-row:1/3}
 #list .me small{color:var(--ink)}
 #list b{font:400 21px/1 DISP;color:var(--deep)}
+
+#card .pair{display:flex;justify-content:center;gap:8px}

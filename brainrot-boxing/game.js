@@ -392,11 +392,11 @@ function showResult(fresh, saved) {
      ${fresh ? '<p class="fresh">New best!</p>' : ''}
      <p>${S.why} You landed ${many(S.punches, 'punch', 'punches')} and dodged ${S.dodges}.${fresh || S.practice || !best.level ? '' : ` Your best is level ${best.level} with ${many(best.score, 'point')}.`}</p>
      ${S.practice ? '<p class="note">Practice run, so this score isn’t kept.</p>' : saved ? '<p>Score saved.</p>' : keep ? `<form id="save"><input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${esc(board.name)}"><button>Save score</button></form><p class="note" id="oops" role="alert" hidden></p>` : ''}
-     <button id="again" class="main">Fight again</button><button id="swap">Change fighter</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
+     <button id="again" class="main">Fight again</button><button id="start">Start screen</button><button id="list">Leaderboard</button>${ALL_GAMES}`,
     again,
   );
   press('again', again);
-  press('swap', () => { closeCard(); home(); });
+  press('start', toStart);
   press('list', () => showBoard(() => showResult(fresh, saved)));
   if ($('save'))
     $('save').onsubmit = async (e) => {
@@ -416,9 +416,11 @@ function showResult(fresh, saved) {
     };
 }
 function again() { closeCard(); play(); }
+function toStart() { closeCard(); home(); }
 async function showBoard(backTo, mine) {
-  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol><button id="ok" class="main">Done</button>', backTo);
-  press('ok', backTo);
+  open('<h2>Leaderboard</h2><p id="msg">Loading scores…</p><ol id="rows"></ol>' + (mine ? '<button id="again" class="main">Fight again</button><button id="start">Start screen</button>' + ALL_GAMES : '<button id="ok" class="main">Done</button>'), backTo);
+  if (mine) { press('again', again); press('start', toStart); } // after saving a run
+  else press('ok', backTo);
   const list = $('rows'), msg = $('msg');
   try {
     const rows = await board.top();
