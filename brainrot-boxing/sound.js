@@ -96,6 +96,8 @@ const Sound = (() => {
     swing: () => noise(0, 0.16, 800, 0.22, 2600),
     duck: () => noise(0, 0.12, 1800, 0.1, 700),
     dodged: (perfect) => (perfect ? [12, 16, 19] : [12, 16]).forEach((k, i) => pluck(k, i * 0.05, 0.12)),
+    guard: () => { tone(420, 0, 0.12, 'square', 0.05, 300); noise(0, 0.08, 600, 0.25, 300); },
+    block: () => { noise(0, 0.05, 340, 0.4, 200); tone(120, 0, 0.09, 'triangle', 0.22, 90); },
     fake: () => { tone(330, 0, 0.12, 'triangle', 0.1, 262); tone(262, 0.13, 0.18, 'triangle', 0.1, 180); },
     hit: () => { noise(0, 0.22, 420, 0.6, 110); tone(170, 0, 0.26, 'square', 0.1, 55); tone(90, 0.02, 0.3, 'sine', 0.3, 40); },
     tick: () => tone(760, 0, 0.05, 'triangle', 0.1),

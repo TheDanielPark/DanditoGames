@@ -12,7 +12,7 @@ const any = (a) => a[Math.floor(Math.random() * a.length)];
 const S = {
   mode: 'home', // home, intro (the rival walks in, then Ready), fight, done (somebody fell), over
   me: Math.min(CAST.length - 1, Math.max(0, store.get('fighter', 0) | 0)),
-  foe: 0, level: 1, score: 0, punches: 0, dodges: 0, fight: null, why: '',
+  foe: 0, level: 1, hearts: HEARTS, score: 0, punches: 0, dodges: 0, fight: null, why: '',
   practice: 0, // a run started from a #level-6 link: its score isn't kept
 };
 const WALK = 1150, READY = 600; // how long the rival's name and Ready show
@@ -71,7 +71,7 @@ const show = (id, on) => $(id).classList.toggle('on', on);
 /* ---------- what the panel says ---------- */
 let shown = {};
 function hud() {
-  const f = S.fight, hearts = f ? f.hearts : HEARTS;
+  const f = S.fight, hearts = f ? f.hearts : S.hearts;
   if (shown.hearts !== hearts) {
     $('hearts').innerHTML = Array.from({ length: HEARTS }, (_, i) => `<svg viewBox="0 0 30 29" class="${i < hearts ? '' : i === hearts && shown.hearts > hearts ? 'gone new' : 'gone'}">${HEART}</svg>`).join('');
     $('hearts').setAttribute('aria-label', `${hearts} of ${HEARTS} hearts left`);
@@ -95,12 +95,13 @@ const hint = (t) => ($('hint').innerHTML = t ? `<span>${t}</span>` : '');
 /* ---------- a run ---------- */
 function play() {
   stopTimers();
-  Object.assign(S, { level: S.practice || 1, score: 0, punches: 0, dodges: 0, why: '' });
+  Object.assign(S, { level: S.practice || 1, hearts: HEARTS, score: 0, punches: 0, dodges: 0, why: '' });
   Sound.bell();
   nextFight();
 }
 const NEWS = {
   slow: 'New trick: a glove pulled back can wait. Only the ! means now.',
+  guard: 'New trick: gloves up is a guard. Stop punching, or you’ll get countered!',
   two: 'New trick: two punches in a row. Dodge twice!',
   fake: 'New trick: some swings are fakes. No !, no punch.',
   three: 'New trick: three in a row!',
@@ -110,6 +111,7 @@ function nextFight() {
   S.mode = 'intro';
   S.foe = rivalFor(S.level);
   S.fight = null;
+  G.f1 = [38, 78]; G.f2 = [66, 58];
   document.body.classList.remove('home', 'party');
   layout();
   $('me').querySelector('.bob').innerHTML = fighter(S.me);
@@ -133,7 +135,7 @@ function nextFight() {
 }
 function startFight() {
   S.mode = 'fight';
-  S.fight = new Fight(fightSpec(S.level));
+  S.fight = new Fight(fightSpec(S.level), S.hearts);
   pop('Fight!', { cls: 'gold', ms: 500 });
   Sound.bell();
   Sound.voice('Combattete!');
@@ -159,7 +161,10 @@ const on = {
   warn() {
     const inRow = S.fight.hits < ({ two: 2, three: 3 }[S.fight.kind] || 1);
     if (inRow) windUp(foeMitt === 'f1' ? 'f2' : 'f1', 150);
-    else windUp('f1', 160);
+    else {
+      if (S.fight.kind === 'counter') { lower(); pop('Counter!', { cls: 'side', ms: 450 }); hint(''); }
+      windUp('f1', 160);
+    }
     show('bang', true);
     $('bang').animate([{ scale: 0.3 }, { scale: 1.25, offset: 0.6 }, { scale: 1 }], 140);
     $('dodge').classList.add('now');
@@ -193,6 +198,14 @@ const on = {
     hint('');
   },
   closed() { show('dizzy', false); face('foe'); stand($('foe'), FOE, { ms: 140 }); glovesHome(['f1', 'f2'], 140); },
+  guard() {
+    G.f1 = [48, 112]; G.f2 = [70, 98]; // both gloves in front of the face
+    glovesHome(['f1', 'f2'], 90);
+    stand($('foe'), FOE + 6, { sy: 0.95, ms: 90 });
+    pop('Guard!', { cls: 'side' });
+    Sound.guard();
+  },
+  lowered() { hint(''); pop(''); lower(); },
   fake() {
     hint('');
     $(foeMitt).classList.remove('shake');
@@ -215,6 +228,7 @@ const on = {
     shakeRing(9);
   },
 };
+function lower() { G.f1 = [38, 78]; G.f2 = [66, 58]; glovesHome(['f1', 'f2'], 130); stand($('foe'), FOE, { ms: 130 }); }
 function windUp(g, ms) {
   foeMitt = g;
   $(g).classList.add('shake');
@@ -257,15 +271,19 @@ function punch() {
   if (S.mode !== 'fight' || isOpen()) return;
   const got = S.fight.punch();
   if (!got) return;
-  S.punches++;
+  if (!got.blocked) S.punches++;
   const id = mitt++ % 2 ? 'm2' : 'm1', g = $(id), [x, y] = G[id], ty = 70 + Math.random() * 56;
   const at = (a, b, s) => `translate(${X(a) - 33 * u}px,${Y(b) - 33 * u}px) rotate(0deg) scale(${s})`;
+  const far = got.blocked ? FOE - 74 : FOE - 34; // a guard stops the glove short
   g.getAnimations().forEach((a) => a.cancel());
-  g.animate([{ transform: at(x, y, 1) }, { transform: at(FOE - 34, ty, 1.3), offset: 0.35 }, { transform: at(x, y, 1) }], { duration: 170, easing: 'ease-out' });
-  pow(FOE - 12, ty + 4, got.hard ? 1.25 : 0.8);
-  nudge('foe', [{ transform: 'none' }, { transform: `translateX(${(got.hard ? 13 : 7) * u}px) rotate(${got.hard ? 6 : 3}deg)`, offset: 0.35 }, { transform: 'none' }], 150);
+  g.animate([{ transform: at(x, y, 1) }, { transform: at(far, ty, 1.3), offset: 0.35 }, { transform: at(x, y, 1) }], { duration: 170, easing: 'ease-out' });
+  if (got.blocked) Sound.block();
+  else {
+    pow(FOE - 12, ty + 4, got.hard ? 1.25 : 0.8);
+    Sound.punch(got.hard);
+  }
+  if (!got.blocked) nudge('foe', [{ transform: 'none' }, { transform: `translateX(${(got.hard ? 13 : 7) * u}px) rotate(${got.hard ? 6 : 3}deg)`, offset: 0.35 }, { transform: 'none' }], 150);
   nudge('me', [{ transform: 'none' }, { transform: `translateX(${7 * u}px) rotate(3deg)`, offset: 0.35 }, { transform: 'none' }], 150);
-  Sound.punch(got.hard);
   hud();
   if (S.fight.over) end();
 }
@@ -281,6 +299,7 @@ function end() {
   calmDown(); show('dizzy', false); hint(''); hud();
   S.dodges += f.dodges;
   S.score += f.points;
+  S.hearts = f.hearts;
   S.fight = null;
   const down = won ? 'foe' : 'me', side = won ? 1 : -1;
   if (f.over !== 'bell') {
@@ -424,7 +443,8 @@ function showHelp(close) {
   open(
     `<h2>How to play</h2><div class="how"><p>Hammer Punch to empty your rival’s bar before the bell. When the red ! shows, a punch is coming: hit Dodge. You can’t punch while dodging.</p>
      <p>After a dodge your rival is wide open for a moment, and punches count double.</p>
-     <p>Three hits and you’re out. You get your hearts back for each new rival.</p>
+     <p>You have three hearts for the whole run, and they never come back. Lose all three and you’re out.</p>
+     <p>When both gloves go up, that’s a guard. Stop punching: your punches bounce off, your streak ends, and the third one brings a counter.</p>
      <p>Rivals get quicker every level. Later ones wait before they swing, throw a few in a row, or fake it. No !, no punch.</p>
      <p>A punch is 10 points. Every 20 in a row without being hit raises the streak, up to ×5. Dodges, time left and an untouched win add more. The leaderboard ranks the highest level first, then points.</p>
      <p>On a computer: click or J to punch, right-click or F to dodge. The right and left arrow keys work too.</p></div>
