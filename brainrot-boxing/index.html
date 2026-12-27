@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Brainrot Boxing</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Punch as fast as you can. Dodge when you see the !">
+<meta property="og:title" content="Brainrot Boxing">
+<meta property="og:description" content="Punch as fast as you can. Dodge when you see the !">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/brainrot-boxing/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/brainrot-boxing/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<div id="scene" aria-hidden="true"><div id="wallart"></div><div id="crowd"></div><div id="ringart"></div></div>
+<header>
+  <h1>Brainrot <span>Boxing</span></h1>
+  <nav>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="vox" class="round"><svg width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path d="M4 2h16q3 0 3 3v8q0 3-3 3h-8l-6 5v-5H4q-3 0-3-3V5q0-3 3-3Z" fill="currentColor"/><path class="x" d="M3 20 21 1" stroke="#e2304a" stroke-width="4" stroke-linecap="round"/></svg></button>
+    <button id="mute" class="round"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<section id="hud">
+  <div id="mine"><b id="myname"></b><div id="hearts" role="img"></div></div>
+  <div id="mid"><b id="secs">30</b><span id="level">Level 1</span></div>
+  <div id="theirs"><b id="foename"></b><div id="hp"><i id="lag"></i><i id="bar"></i></div></div>
+</section>
+<main id="ring">
+  <div id="me" class="fg"><div class="rc"><div class="bob"></div></div></div>
+  <div id="foe" class="fg"><div class="rc"><div class="bob"></div></div></div>
+  <div id="dizzy" class="bit"></div>
+  <div id="f2" class="gl bit"></div><div id="f1" class="gl bit"></div>
+  <div id="m2" class="gl bit"></div><div id="m1" class="gl bit"></div>
+  <div id="bang" class="bit" aria-hidden="true">!</div>
+  <div id="score" aria-hidden="true"><b>0</b><span></span></div>
+  <p id="hint"></p>
+  <div id="pop" aria-live="polite"></div>
+</main>
+<section id="deck">
+  <div id="pick">
+    <p id="who"><b></b><span></span></p>
+    <div id="cast" role="group" aria-label="Pick your fighter"></div>
+    <button id="go">Fight</button>
+  </div>
+  <div id="pads">
+    <button id="dodge"></button>
+    <button id="punch"></button>
+  </div>
+</section>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="engine.js"></script>
+<script src="fighters.js"></script>
+<script src="art.js"></script>
+<script src="voice.js"></script>
+<script src="sound.js"></script>
+<script src="leaderboard.js"></script>
+<script src="all.js"></script>
+<script src="board.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

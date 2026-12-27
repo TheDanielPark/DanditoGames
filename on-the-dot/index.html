@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>On the Dot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Stop the clock at zero, even after the numbers fade away.">
+<meta property="og:title" content="On the Dot">
+<meta property="og:description" content="Stop the clock at zero, even after the numbers fade away.">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/on-the-dot/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/on-the-dot/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-room="0">
+<header>
+  <h1>On the Dot</h1>
+  <nav>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<main>
+  <section id="sign">
+    <div aria-live="polite"><b id="title">Stop it at zero</b><p id="say">The clock counts down. Press Stop as close to 0.00 as you can.</p></div>
+    <div id="gauge" aria-hidden="true">
+      <div id="bar"><i id="zone"></i><i id="zero"></i><i id="mark" hidden></i></div>
+      <p><span>Early</span><span id="leeway"></span><span>Late</span></p>
+    </div>
+  </section>
+  <div id="room">
+    <svg id="window" viewBox="0 0 200 240" aria-hidden="true"></svg>
+    <svg id="clock" viewBox="0 0 400 434" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A red alarm clock"></svg>
+  </div>
+  <div id="dark"></div>
+  <section id="stand">
+    <p class="stat"><span>Best level</span><b id="best">0</b></p>
+    <button id="go">Play</button>
+    <p class="stat"><span>On the dot</span><b id="dots">0</b></p>
+  </section>
+</main>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="leaderboard.js"></script>
+<script src="all.js"></script>
+<script src="board.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

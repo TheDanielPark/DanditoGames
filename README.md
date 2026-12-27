@@ -1,0 +1,12 @@
+# Dandito Games
+
+Quick games to play in the browser, on a phone or a computer: https://thedanielpark.github.io/DanditoGames/
+
+- **Heat Check**: shoot hoops for 75 seconds
+- **The Claw**: one orb a level, one miss ends it
+- **On the Dot**: stop the clock at zero
+- **Skiball**: beat the goal, climb the levels
+- **Crosswind**: archery against the wind
+- **Brainrot Boxing**: punch fast, dodge faster
+
+Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
