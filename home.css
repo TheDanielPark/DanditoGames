@@ -7,6 +7,7 @@
 @font-face{font-family:Carter;src:url(crosswind/disp.woff2)}
 @font-face{font-family:Holtwood;src:url(showdown/disp.woff2)}
 @font-face{font-family:Lucky;src:url(brainrot-boxing/disp.woff2)}
+@font-face{font-family:Fell;src:url(nobodys-home/fell.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1d1030;--cream:#fff4dc;--bulb:#fff2b0}
 html{background:#2a1a6e;color:var(--ink);-webkit-text-size-adjust:100%}
@@ -24,8 +25,8 @@ header p{margin-top:6px;font-size:clamp(17px,2vw,21px)}
 @keyframes chase{0%,30%{opacity:1}45%,85%{opacity:.35}100%{opacity:1}}
 
 /* the row of arcade cabinets, standing on the carpet */
-main{width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
-main::before{content:"";position:absolute;inset:auto -12px 0;height:120px;background:#171040 url(carpet.svg) 0 0/240px 120px;border-top:6px solid #ffcf3f}
+main{width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:calc(var(--floor) + 24px);--floor:calc(96px + env(safe-area-inset-bottom))}
+main::before{content:"";position:absolute;inset:auto -12px 0;height:var(--floor);background:#171040 url(carpet.svg) 0 0/240px 120px;border-top:6px solid #ffcf3f}
 ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:100%;max-width:520px}
 .cab{position:relative;display:block;color:var(--ink);text-decoration:none;transition:transform .15s;touch-action:manipulation}
 .cab:active{transform:translateY(4px)}.cab:focus-visible{outline:4px solid #fff;outline-offset:5px;border-radius:20px}
@@ -96,30 +97,27 @@ ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2
 @keyframes colt{0%,50%{transform:translateY(110%)}53%{transform:translateY(-4%) rotate(-5deg)}57%,84%{transform:none}90%,100%{transform:translateY(110%)}}
 @keyframes outlaw{0%,53%{transform:none;opacity:1;animation-timing-function:ease-in}64%,84%{transform:translate(4cqw,-3cqw) rotate(86deg);opacity:1}89%{transform:translate(4cqw,-3cqw) rotate(86deg);opacity:0}90%{transform:none;opacity:0}96%,100%{transform:none;opacity:1}}
 
-/* an odd one out stands in the middle of its row */
-li:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}
+/* Nobody's Home: the torch goes out, and she is a little closer each time it comes back */
+.ghost{width:13cqw;left:44cqw;top:52cqw;transform-origin:50% 40%;opacity:0;animation:ghost 8s infinite step-end}
+.dark{inset:0;background:#050404;opacity:0;animation:dark 8s infinite}
+@keyframes ghost{0%{opacity:0;transform:none}50%{opacity:1}66%{opacity:1;transform:translateY(8cqw) scale(2.3)}82%,100%{opacity:0}}
+@keyframes dark{0%,44%{opacity:0}48%,52%{opacity:.97}56%,62%{opacity:.1}65%,69%{opacity:.97}73%,79%{opacity:.1}81%,86%{opacity:.97}94%,100%{opacity:0}}
+
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
   header{width:auto;margin-block:auto;padding:30px 70px 22px}
-  ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;max-width:800px}
-  .name{height:54px;font-size:calc(var(--s)*28px)}.deck{height:56px}.play{font-size:19px;padding:8px 22px 9px}
-}
-@media(min-width:700px){li:last-child:nth-child(odd){grid-column:2;width:auto;justify-self:stretch}}
-/* four, then three */
-@media(min-width:1000px) and (max-width:1199px){
-  ul{grid-template-columns:repeat(8,minmax(0,1fr));max-width:1000px}
-  li,li:last-child:nth-child(odd){grid-column:span 2}li:nth-child(5){grid-column:2/span 2}
+  ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(14px,2vw,26px);max-width:1040px}
+  .name{height:54px;font-size:calc(var(--s)*clamp(19px,2.9vw,30px))}.deck{height:56px}.play{font-size:19px;padding:8px 22px 9px}
 }
 /* wide screens: one row of full cabinets */
-@media(min-width:1200px){
-  li:last-child:nth-child(odd){grid-column:auto}
-  ul{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(12px,1.500vw,26px);max-width:1640px}
-  .name{height:58px;font-size:calc(var(--s)*clamp(19px,1.75vw,29px))}
+@media(min-width:1400px){
+  ul{grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(12px,1.300vw,26px);max-width:1760px}
+  .name{height:58px;font-size:calc(var(--s)*clamp(19px,1.55vw,28px))}
   .deck{margin-inline:-4px;height:60px;border-radius:8px}
   .base{display:block;height:clamp(60px,22dvh,250px);margin:-4px 5px 0;border:4px solid var(--ink);border-width:4px 7px;border-radius:0 0 6px 6px;
     background:linear-gradient(var(--ink),var(--ink)) 50% 46%/34px 40px no-repeat,linear-gradient(118deg,#0000 30%,var(--d) 30.3% 44%,#fff8 44.3% 49%,var(--d) 49.3% 63%,#0000 63.3%),linear-gradient(90deg,#0003 0 12%,#0000 12% 88%,#0003 88%),var(--c)}
   .base{position:relative}.base::before{content:"";position:absolute;left:50%;top:46%;width:6px;height:16px;margin:-9px 0 0 -3px;border-radius:3px;background:#ffd23c;box-shadow:0 0 8px #ffd23c}
-  main{padding-bottom:42px}
+  main{padding-bottom:42px;--floor:120px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}}
 .heat-check{--c:#ff9a2e;--d:#d9501c;--s:0.78}.heat-check .name{font-family:Bungee,Fredoka,sans-serif}.heat-check .screen{background-image:url(heat-check/screen.webp)}
@@ -129,3 +127,4 @@ li:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50%
 .crosswind{--c:#a5e56b;--d:#2f8f4a;--s:1}.crosswind .name{font-family:Carter,Fredoka,sans-serif}.crosswind .screen{background-image:url(crosswind/screen.webp)}
 .brainrot-boxing{--c:#7cc9ff;--d:#2f62d0;--s:0.74}.brainrot-boxing .name{font-family:Lucky,Fredoka,sans-serif}.brainrot-boxing .screen{background-image:url(brainrot-boxing/screen.webp)}
 .showdown{--c:#ff7a5c;--d:#8e2a1c;--s:0.72}.showdown .name{font-family:Holtwood,Fredoka,serif}.showdown .screen{background-image:url(showdown/screen.webp)}
+.nobodys-home{--c:#e8ddc2;--d:#6b1a13;--s:.9}.nobodys-home .name{font-family:Fell,Fredoka,serif;-webkit-text-stroke:.5px}.nobodys-home .screen{background-image:url(nobodys-home/screen.webp)}

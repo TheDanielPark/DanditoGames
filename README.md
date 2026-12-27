@@ -9,6 +9,7 @@ Quick games to play in the browser, on a phone or a computer: https://thedanielp
 - **Crosswind**: archery against the wind
 - **Brainrot Boxing**: punch fast, dodge faster
 - **Showdown**: wait for DRAW, then shoot first
+- **Nobody's Home**: go deep into a haunted house, then run out before she finds you
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 
