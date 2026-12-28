@@ -394,6 +394,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); pause(); });
 addEventListener('contextmenu', (e) => mode === 'live' && e.preventDefault());
+/* Typing a name can leave a phone's page pushed up, with the top bar out of sight */
+addEventListener('focusout', () => setTimeout(() => { if (document.activeElement?.tagName !== 'INPUT') scrollTo(0, 0); }, 150));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.sleep(); } else Sound.wake(); });
 function setMute(m) { Sound.muted = m; store.set('mute', m); $('waves').style.opacity = m ? 0 : 1; $('mute').setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off'); }
 $('mute').onclick = () => { setMute(!Sound.muted); $('mute').blur(); };
