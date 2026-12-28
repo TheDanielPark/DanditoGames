@@ -1,0 +1,23 @@
+/* Pace Notes: small things in the air. Leaves and dust drift past, water and splinters fly. */
+import * as T from './three.js?v=94707d39';
+import { FOG_PARS, U } from './sky.js?v=1d53f028';
+
+export class Spray {
+  constructor(scene, many, drops) {
+    const quad = new T.PlaneGeometry(1, 1), inst = (n, item) => { const g = new T.InstancedBufferGeometry(); g.index = quad.index; g.attributes.position = quad.attributes.position; const a = []; for (let i = 0; i < n; i++) a.push(...item(i)); g.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(a), 4)); g.instanceCount = n; return g; }, r = Math.random;
+    // a box of air around the camera, wrapped around as the car moves through it
+    this.leaves = new T.Mesh(inst(many, () => [r(), r(), r(), r()]), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...U, eye: { value: new T.Vector3() }, inside: { value: new T.Matrix4() } },
+      vertexShader: `attribute vec4 seed; uniform vec3 eye; uniform float uTime; varying vec2 v; varying float k,a; varying vec3 vRel; void main(){ v=position.xy; k=seed.w; vec3 box=vec3(34.,9.,34.); vec3 p=seed.xyz*box+vec3(uTime*.7,-uTime*(k<.45?.75:.05),uTime*.4)+vec3(sin(uTime*1.7+k*40.),0.,cos(uTime*1.3+k*70.))*.35; vec3 q=mod(p-eye+box*.5,box)-box*.5; q.y+=2.2;
+        float s=k<.45?.075:.016; float t=uTime*(2.+k*5.)+k*50.; vec3 x=vec3(cos(t),sin(t*.7)*.6,sin(t)),y=normalize(vec3(-sin(t)*.4,cos(t*.9),.5)); vRel=q; a=smoothstep(17.,11.,length(q.xz))*smoothstep(2.6,3.6,length(q.xz)); vec4 m=viewMatrix*vec4(q,0.); m.w=1.; if(k<.45)m.xyz+=mat3(viewMatrix)*(x*position.x*s*1.0+y*position.y*s*1.3); else m.xy+=position.xy*s*(1.+length(q)*.10); gl_Position=projectionMatrix*m; }`,
+      fragmentShader: `${FOG_PARS} varying vec2 v; varying float k,a; varying vec3 vRel; void main(){ float d=length(v*vec2(1.,k<.45?1.+v.y*.8:1.)); vec3 n=normalize(vRel); float s=pow(max(dot(n,uSun),0.),5.); vec3 c; float o; if(k<.45){ o=step(d,.42); c=mix(vec3(.42,.20,.03),vec3(.55,.36,.06),fract(k*17.))*(uAmb*.6+uSunCol*(.14+.6*s)+lamps(vRel)*.3); } else { o=smoothstep(.5,.0,d)*(.05+.75*s); c=uAmb*.6+uSunCol*(.10+.9*s)+lamps(vRel)*.5; } gl_FragColor=vec4(c,o*a); }` }));
+    this.leaves.frustumCulled = false; this.leaves.renderOrder = 7; scene.add(this.leaves);
+    // water, or earth and splinters, thrown from the front of the car
+    this.water = new T.Mesh(inst(drops, () => [r(), r(), r(), r()]), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, age: { value: 9 }, soil: { value: 0 }, from: { value: new T.Vector3() }, dir: { value: new T.Vector3() }, speed: { value: 10 } },
+      vertexShader: `attribute vec4 seed; uniform float age,speed,soil; uniform vec3 from,dir; varying vec2 v; varying float a,k; varying vec3 vRel; void main(){ v=position.xy; k=seed.w; float sd=seed.x<.5?-1.:1.; vec3 r=vec3(-dir.z,0.,dir.x); float t=max(0.,age-seed.y*.35); vec3 s=from+dir*speed*seed.y*.35*.9+r*sd*(.75+.2*seed.z);
+        vec3 u=dir*speed*(.55+.45*seed.z)+r*sd*(1.5+6.*fract(seed.w*7.))+vec3(0.,2.2+5.2*seed.z*seed.z+speed*.04,0.); vec3 p=s+u*t*(1.-.22*t)+vec3(0.,-4.9*t*t,0.); vRel=p-cameraPosition; a=step(.001,t)*smoothstep(1.25,.35,t); float z=mix(.10+.55*t*(1.+k),.03+.05*k,soil); vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*z; gl_Position=a<=0.?vec4(2.,2.,2.,1.):projectionMatrix*m; }`,
+      fragmentShader: `${FOG_PARS} uniform float soil; varying vec2 v; varying float a,k; varying vec3 vRel; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } void main(){ float d=length(v)*2.; vec2 g=floor((v+k*9.)*13.); float o=smoothstep(1.,.1,d); vec3 l=uAmb*.75+uSunCol*(.12+.5*pow(max(dot(normalize(vRel),uSun),0.),4.))+lamps(vRel)*.3; if(soil>.5)gl_FragColor=vec4(vec3(.10,.07,.045)*l,step(d,.8)*a); else gl_FragColor=vec4(l*vec3(.92,.95,1.),(o*.20+step(.80,h(g))*o*.55)*a); }` }));
+    this.water.frustumCulled = false; this.water.visible = false; this.water.renderOrder = 7; scene.add(this.water);
+  }
+  burst(car, level) { const u = this.water.material.uniforms; u.age.value = 0; u.soil.value = level === null ? 1 : 0; u.dir.value.set(Math.sin(car.h), 0, -Math.cos(car.h)); u.from.value.set(car.x, level ?? car.y + 0.4, car.z).addScaledVector(u.dir.value, 1.9); u.speed.value = Math.max(6, car.v); this.water.visible = true; }
+  update(dt, car, cam) { const e = this.leaves.material.uniforms.eye.value; e.set(cam.position.x % 3400, cam.position.y % 900, cam.position.z % 3400); const u = this.water.material.uniforms; if (this.water.visible) { u.age.value += dt; if (u.age.value > 1.7) this.water.visible = false; } }
+}

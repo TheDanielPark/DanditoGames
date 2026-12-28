@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact this site and the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pace Notes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="You drive, your co-driver reads the road. Hold the wheel through a forest rally stage that never stops getting faster.">
+<meta property="og:title" content="Pace Notes">
+<meta property="og:description" content="You drive, your co-driver reads the road. Hold the wheel through a forest rally stage that never stops getting faster.">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/pace-notes/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/pace-notes/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=ad391abd">
+</head>
+<body class="home">
+<div id="stage">
+  <canvas id="view" aria-label="The view from the driver's seat"></canvas>
+  <div id="hud" aria-hidden="true">
+    <div id="clock"><b id="time">0:00.0</b><span id="dist">0 km/h</span></div>
+    <div id="calls"><div id="now"></div><div id="next"></div></div>
+    <div id="car"><span>Car</span><i><b id="health"></b></i></div>
+    <div id="gauge"><svg viewBox="0 0 420 46"></svg></div>
+    <p id="tip"></p>
+  </div>
+  <div id="big" aria-live="polite"></div>
+  <header>
+    <nav>
+      <button id="pause" class="round" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4v16H4zM12 2h4v16h-4z" fill="currentColor"/></svg></button>
+      <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+      <button id="help" class="round" aria-label="How to play">?</button>
+      <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+    </nav>
+  </header>
+  <main id="title">
+    <h1>Pace Notes</h1>
+    <p id="record"></p>
+    <div class="row"><button id="go" class="main" disabled>Loading</button><div id="pick"></div></div>
+  </main>
+  <div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+</div>
+<div id="turn" hidden><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><path d="M54 95h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g></svg><h2>Turn your phone sideways</h2><p>The stage needs the wide view.</p><button id="turned" class="main">It’s sideways</button></div>
+<script src="leaderboard.js?v=f3785966"></script>
+<script src="all.js?v=65b4ab2e"></script>
+<script src="board.js?v=0a8fa277"></script>
+<script type="module" src="game.js?v=44359c2d"></script>
+</body>
+</html>
