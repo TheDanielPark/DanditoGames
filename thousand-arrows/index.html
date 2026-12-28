@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Thousand Arrows</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="One little samurai, a quiet garden and far too many arrows. How long can you last?">
+<meta property="og:title" content="Thousand Arrows">
+<meta property="og:description" content="One little samurai, a quiet garden and far too many arrows. How long can you last?">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/thousand-arrows/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/thousand-arrows/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=9187a4d1">
+</head>
+<body class="home">
+<header>
+  <div id="clock"><div id="time" role="timer" aria-label="Time survived"></div><span id="best"></span></div>
+  <nav>
+    <button id="pause" class="round" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z"/></svg></button>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 1h6v5H8v1H7v2h2v1H3V9h2V7H4V6H3zM1 2h1v2H1zM10 2h1v2h-1zM2 4h1v1H2zM9 4h1v1H9z"/></svg></button>
+    <button id="help" class="round" aria-label="How to play"><svg width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M4 1h4v1H4zM3 2h2v2H3zM7 2h2v3H7zM6 5h2v1H6zM5 6h2v2H5zM5 9h2v2H5z"/></svg></button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path id="waves" d="M7 4h1v4H7zM9 2h1v1H9zM10 3h1v6h-1zM9 9h1v1H9z"/></svg></button>
+  </nav>
+</header>
+<main id="stage">
+  <div id="yard">
+    <canvas id="ground" aria-hidden="true"></canvas>
+    <canvas id="play" aria-hidden="true"></canvas>
+  </div>
+  <div id="banner" aria-live="polite"><b></b><span></span></div>
+  <div id="tip"><span></span></div>
+  <div id="title"><h1>Thousand<br class="line"> <span>Arrows<span id="seal" aria-hidden="true">千<br>矢</span></span></h1><button id="go" class="main">Play</button></div>
+</main>
+<footer><p>Dodge the arrows. Last as long as you can.</p><button id="slash" tabindex="-1"><i id="fill"></i><span id="word">Slash</span></button></footer>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="engine.js?v=cef19d6e"></script>
+<script src="art.js?v=6ba64144"></script>
+<script src="sound.js?v=c3549a25"></script>
+<script src="leaderboard.js?v=f3785966"></script>
+<script src="all.js?v=039b996b"></script>
+<script src="board.js?v=4e82d0df"></script>
+<script src="game.js?v=6343960c"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ Quick games to play in the browser, on a phone or a computer: https://thedanielp
 - **Showdown**: wait for DRAW, then shoot first
 - **Nobody's Home**: go deep into a haunted house, then run out before she finds you
 - **Pace Notes**: drive a forest rally stage while your co-driver reads the turns
+- **Thousand Arrows**: a little samurai, a sword slash and more arrows every second
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 
