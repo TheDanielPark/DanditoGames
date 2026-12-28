@@ -42,15 +42,18 @@ const SURF = {
 };
 const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 let quad, cam, scene;
+/* a material that fills a picture; keep it and paint with it as often as needed */
+export const screen = (frag, uniforms = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
 export function paint(renderer, target, frag, uniforms = {}) {
   if (!quad) { quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene = new T.Scene(); scene.add(quad); }
-  const mat = typeof frag === 'string' ? new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false }) : frag;
+  const mat = typeof frag === 'string' ? screen(frag, uniforms) : frag;
   quad.material = mat;
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(was);
   if (typeof frag === 'string') mat.dispose();
 }
-export function surfaces(renderer, size, sharp) {
+/* step is waited for after each picture, so the loading bar can move */
+export async function surfaces(renderer, size, sharp, step) {
   const out = {};
   for (const [name, code] of Object.entries(SURF)) {
     const make = (main) => {
@@ -62,7 +65,7 @@ export function surfaces(renderer, size, sharp) {
       return rt.texture;
     };
     // colors are stored as square roots, so dark ones keep their detail
-    out[name] = { color: make('vec4 c=paint(v,h,ao); gl_FragColor=vec4(sqrt(c.rgb),c.a);'), normal: make('vec2 n=vec2(hX-hx,hY-hy)*2.2; gl_FragColor=vec4(n/sqrt(1.+dot(n,n))*.5+.5,h*.8,ao);') };
+    const color = make('vec4 c=paint(v,h,ao); gl_FragColor=vec4(sqrt(c.rgb),c.a);'); await step(); out[name] = { color, normal: make('vec2 n=vec2(hX-hx,hY-hy)*2.2; gl_FragColor=vec4(n/sqrt(1.+dot(n,n))*.5+.5,h*.8,ao);') }; await step();
   }
   return out;
 }

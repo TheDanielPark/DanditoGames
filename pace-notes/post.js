@@ -1,8 +1,8 @@
 /* Pace Notes: what the camera does to the picture. Motion blur, glow, sun shafts through the trees,
    water and cracks on the windscreen, and the film look at the end. */
 import * as T from './three.js?v=94707d39';
-import { paint, NOISE } from './textures.js?v=029a5f45';
-import { U } from './sky.js?v=1d53f028';
+import { paint, NOISE } from './textures.js?v=0ed388e1';
+import { U } from './sky.js?v=16063409';
 
 export class Lens {
   constructor(renderer, q) {
@@ -54,6 +54,8 @@ export class Lens {
     s(this.a, 4); s(this.b, 4); s(this.c, 12); s(this.d, 12); s(this.e, 4); s(this.film, 2); this.w = w; this.h = h;
     this.bright.uniforms.px.value.set(1 / w, 1 / h); const u = this.last.uniforms; u.px.value.set(1 / w, 1 / h); u.asp.value.set(w / h, 1); this.first = true;
   }
+  /* every step once, so nothing has to be prepared during a run */
+  warm(scene, cam, pane) { this.draw(scene, cam, 1 / 60, pane); this.rays.uniforms.map.value = this.a.texture; paint(this.r, this.e, this.rays); this.first = true; }
   draw(scene, cam, dt, pane) {
     const r = this.r, u = this.last.uniforms;
     r.setRenderTarget(this.full); r.clear(); r.render(scene, cam);

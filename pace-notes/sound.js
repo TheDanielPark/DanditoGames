@@ -2,11 +2,11 @@
    The co-driver's calls are one recording, voice.mp3, cut up by the times in CALLS. Voice made with the open Kokoro model. */
 export const CALLS = { left1: [0.0, 0.827], left2: [0.947, 0.813], left3: [1.881, 0.875], left4: [2.875, 0.843], left5: [3.838, 0.88], left6: [4.838, 0.813], left0: [5.771, 1.013], right1: [6.904, 0.732], right2: [7.756, 0.785], right3: [8.661, 0.855], right4: [9.636, 0.788], right5: [10.544, 0.868], right6: [11.532, 0.815], right0: [12.467, 0.968], tightens1: [13.555, 0.943], tightens2: [14.618, 1.001], tightens3: [15.739, 1.016], tightens4: [16.874, 0.979], tightens5: [17.974, 1.01], long: [19.104, 0.633], crest: [19.857, 0.846], cut: [20.823, 0.692], into: [21.635, 0.47], crestonly: [22.225, 0.643], jump: [22.988, 0.658], water: [23.766, 1.461], d30: [25.347, 0.645], d50: [26.112, 0.694], d70: [26.927, 0.763], d100: [27.81, 0.827], d150: [28.757, 0.93], easy: [32.259, 2.316], good: [34.695, 1.346], push: [36.162, 1.976], flat: [38.257, 1.98], lights: [40.357, 1.654], best: [42.132, 2.274], wide: [44.526, 0.722], grass: [45.368, 1.092], back: [46.581, 1.21], hurt: [47.91, 2.284], off1: [50.315, 1.14], off2: [51.575, 1.17], done1: [52.864, 1.394], done2: [54.378, 2.325], dead: [56.823, 1.783], c3: [58.727, 0.652], c2: [59.499, 0.61], c1: [60.228, 0.606], go: [60.954, 0.683], caution: [61.757, 0.676] };
 
+const RATE = 44100;
 export function RallySound(getCtx, isMuted) {
-  let ac = null, out, bus, vbus, N = {}, B = {}, voice = null, voiceEnd = 0, ready = false, raw = null, popT = 0, tickT = 0, thrWas = 0;
-  fetch('voice.mp3?v=0f4b0e0a').then((r) => r.arrayBuffer()).then((b) => { raw = b; if (ac) decode(); }).catch(() => {});
-  const decode = () => { if (raw) { const b = raw; raw = null; ac.decodeAudioData(b, (v) => { voice = v; }, () => {}); } };
-  const buffer = (sec, f) => { const n = Math.round(sec * ac.sampleRate), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); f(d, n, ac.sampleRate); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); if (m) for (let i = 0; i < n; i++) d[i] /= m; return b; };
+  let ac = null, out, bus, vbus, N = {}, B = {}, voice = null, voiceEnd = 0, ready = false, popT = 0, tickT = 0, thrWas = 0;
+  fetch('voice.mp3?v=0f4b0e0a').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, RATE).decodeAudioData(b, (v) => { voice = v; }, () => {})).catch(() => {});
+  const buffer = (sec, f) => { const n = Math.round(sec * RATE), b = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: RATE }), d = b.getChannelData(0); f(d, n, RATE); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); if (m) for (let i = 0; i < n; i++) d[i] /= m; return b; };
   /* one second of a four cylinder engine at 3960 rpm: 132 firings, each a little different */
   const engine = (load) => buffer(1, (d, n, sr) => {
     const F = 132, cyl = [1, 0.82, 0.94, 0.74], ring = load ? [[118, 26, 1], [236, 40, 0.75], [410, 70, 0.55], [905, 130, 0.3], [1720, 260, 0.16]] : [[104, 20, 1], [196, 34, 0.6], [350, 66, 0.25]];
@@ -18,19 +18,23 @@ export function RallySound(getCtx, isMuted) {
   });
   const loop = (b, g = 0, ...fx) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const v = ac.createGain(); v.gain.value = g; let x = s; for (const f of fx) { x.connect(f); x = f; } x.connect(v); v.connect(bus); s.start(0, Math.random() * 0.5); return { s, v, g: v.gain, r: s.playbackRate }; };
   const filt = (type, f, q = 0.7, gain = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; return b; };
+  /* every sound is worked out while the page loads, one at a time, so the first tap doesn't have to wait */
+  async function make(step) {
+    B.on = engine(true); await step(); B.off = engine(false); await step();
+    B.noise = buffer(2.2, (d, n) => { for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }); await step();
+    B.gravel = buffer(2.6, (d, n, sr) => { let b = 0; for (let i = 0; i < n; i++) { b = b * 0.985 + (Math.random() * 2 - 1) * 0.10; d[i] = b * 0.7; } for (let k = 0; k < 900; k++) { const at = (Math.random() * n) | 0, a = Math.random() ** 3 * 0.9, f = 700 + Math.random() * 2600, l = 0.004 + Math.random() * 0.010; for (let i = 0; i < sr * l * 4; i++) { const t = i / sr; d[(at + i) % n] += Math.sin(6.2832 * f * t) * Math.exp(-t / l) * a * 0.5; } } }); await step();
+  }
   function build() {
     out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; N.master = ac.createGain(); N.master.gain.value = isMuted() ? 0 : 0.9; out.connect(N.master); N.master.connect(ac.destination);
     bus = ac.createGain(); bus.gain.value = 0; bus.connect(out); vbus = ac.createGain(); vbus.gain.value = 1.15;
     const hp = filt('highpass', 330), lp = filt('lowpass', 3500), mid = filt('peaking', 1700, 0.9, 5), sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.1) / 1.05; } sh.curve = c; vbus.connect(hp); hp.connect(sh); sh.connect(mid); mid.connect(lp); lp.connect(out);
-    B.noise = buffer(2.2, (d, n) => { for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; });
-    B.gravel = buffer(2.6, (d, n, sr) => { let b = 0; for (let i = 0; i < n; i++) { b = b * 0.985 + (Math.random() * 2 - 1) * 0.10; d[i] = b * 0.7; } for (let k = 0; k < 900; k++) { const at = (Math.random() * n) | 0, a = Math.random() ** 3 * 0.9, f = 700 + Math.random() * 2600, l = 0.004 + Math.random() * 0.010; for (let i = 0; i < sr * l * 4; i++) { const t = i / sr; d[(at + i) % n] += Math.sin(6.2832 * f * t) * Math.exp(-t / l) * a * 0.5; } } });
-    N.onLp = filt('lowpass', 2600); N.on = loop(engine(true), 0, filt('peaking', 240, 0.8, 5), N.onLp); N.off = loop(engine(false), 0, filt('lowpass', 1300));
+    N.onLp = filt('lowpass', 2600); N.on = loop(B.on, 0, filt('peaking', 240, 0.8, 5), N.onLp); N.off = loop(B.off, 0, filt('lowpass', 1300));
     N.gravel = loop(B.gravel, 0, filt('peaking', 320, 0.7, 4), (N.gLp = filt('lowpass', 2600))); N.wind = loop(B.noise, 0, (N.wLp = filt('bandpass', 500, 0.5))); N.slide = loop(B.noise, 0, filt('bandpass', 1500, 0.6)); N.grass = loop(B.noise, 0, filt('lowpass', 420));
     const osc = (type, f) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(bus); o.start(); return { f: o.frequency, g: g.gain }; };
     N.whine = osc('triangle', 400); N.whine2 = osc('sine', 800); N.turbo = osc('sine', 3000);
-    ready = true; decode();
+    ready = true;
   }
-  const on = () => { ac = getCtx(); if (!ac || ac.state !== 'running') return false; if (!ready) build(); return true; };
+  const on = () => { ac = getCtx(); if (!ac || ac.state !== 'running') return false; if (!B.gravel) return false; if (!ready) build(); return true; };
   const to = (p, v, t = 0.04) => p.setTargetAtTime(v, ac.currentTime, t);
   function burst({ f = 900, type = 'bandpass', q = 0.7, len = 0.25, gain = 0.5, at = 0, sweep = 1, attack = 0.004 }) {
     if (!on() || isMuted()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = filt(type, f, q), g = ac.createGain(); s.buffer = B.noise; s.connect(b); b.connect(g); g.connect(out);
@@ -38,6 +42,7 @@ export function RallySound(getCtx, isMuted) {
   }
   function thump(f, len, gain, at = 0) { if (!on() || isMuted()) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + len); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); }
   const api = {
+    make,
     /* every frame while driving. rpm and thr from 0 to 1, v in m/s */
     drive({ rpm, thr, v, slip, off, air, boost }) {
       if (!on()) return;

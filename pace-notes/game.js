@@ -1,13 +1,13 @@
 /* Pace Notes: the game itself. Rules and speed are in engine.js, the land in world.js, the car in cockpit.js. */
 import * as T from './three.js?v=94707d39';
 import { Stage, Car, TUNE, RADIUS, wheelFor, smooth } from './engine.js?v=c1851881';
-import { surfaces } from './textures.js?v=029a5f45';
-import { Sky, U, light } from './sky.js?v=1d53f028';
-import { World, parts } from './world.js?v=004abfa0';
-import { Cockpit } from './cockpit.js?v=5674ad32';
-import { Lens } from './post.js?v=d9451a59';
-import { Spray } from './spray.js?v=ed3276ed';
-import { RallySound } from './sound.js?v=8dcd6a09';
+import { surfaces } from './textures.js?v=0ed388e1';
+import { Sky, U, light } from './sky.js?v=16063409';
+import { World, parts } from './world.js?v=9bffe9cc';
+import { Cockpit } from './cockpit.js?v=5f1c330a';
+import { Lens } from './post.js?v=f986e554';
+import { Spray } from './spray.js?v=161018f4';
+import { RallySound } from './sound.js?v=64bf3715';
 import { Tilt } from './tilt.js?v=536530bd';
 
 const $ = (id) => document.getElementById(id);
@@ -29,10 +29,10 @@ const sfx = RallySound(() => ac, () => muted || document.hidden);
 /* ---------- how much this device can draw ----------
    Two sets of limits. After that the picture's size follows the measured frame rate */
 const Q = touch
-  ? { reach: 300, near: 30, trees: [60, 50, 50, 30], grass: 7, grassFar: 42, mirror: 512, samples: 2, taps: 5, leafShadow: false, shadow: 1024, sky: 1024, surf: 512, sharp: 4, pixels: 1.05e6, dpr: 1.6 }
+  ? { reach: 300, near: 30, trees: [60, 50, 50, 30], grass: 7, grassFar: 42, mirror: 512, mirrorSkip: true, samples: 2, taps: 5, leafShadow: false, shadow: 1024, sky: 1024, surf: 512, sharp: 4, pixels: 1.05e6, dpr: 1.6 }
   : { reach: 420, near: 46, trees: [110, 90, 90, 50], grass: 12, grassFar: 60, mirror: 1024, samples: 4, taps: 8, leafShadow: true, shadow: 2048, sky: 2048, surf: 1024, sharp: 8, pixels: 2.3e6, dpr: 1.5 };
-let scale = Math.min(1, store.get('scale', 1)), W = 0, H = 0, spun = false;
-let gl, scene, cam, sky, world, pit, lens, spray, stage, car, eye;
+let scale = Math.min(1, store.get('scale', touch ? 0.88 : 1)), W = 0, H = 0, spun = false;
+let ease = 0, gl, scene, cam, sky, world, pit, lens, spray, stage, car, eye;
 
 /* ---------- the stage is always wider than tall ----------
    A phone held upright gets the whole game turned on its side */
@@ -59,8 +59,9 @@ $('turned').onclick = () => { hinted = true; $('turn').hidden = true; };
 /* ---------- loading ---------- */
 async function load() {
   layout();
-  const say = (t) => { $('go').textContent = t; }, L = new T.TextureLoader();
-  let done = 0; const all = 9, step = (p) => p.then((r) => { say(`Loading ${Math.round((++done / all) * 90)}%`); return r; });
+  const L = new T.TextureLoader(), all = 9 + 6 + 4 + 3; let done = 0; // files, surfaces, sounds, and the last steps
+  const more = () => { const p = Math.min(1, ++done / all); $('bar').style.transform = `scaleX(${p})`; $('part').textContent = `${Math.round(p * 100)}%`; }, step = (p) => p.then((r) => { more(); return r; });
+  const breath = () => { more(); return new Promise((r) => setTimeout(r, 8)); }; // lets the bar move between two pieces of work
   gl = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', stencil: false });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; // post.js does the final colors
   const tx = (f, s) => step(L.loadAsync(f).then((t) => { t.colorSpace = s ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; return t; }));
@@ -68,24 +69,37 @@ async function load() {
   scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 2, 0.05, 1200); eye = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, roll: 0, pitch: 0, yaw: 0, bob: 0, vb: 0 };
   sky = new Sky(gl, scene, Q.sky); sky.set(0);
   const s = sky.sun; s.castShadow = true; s.shadow.mapSize.set(Q.shadow, Q.shadow); Object.assign(s.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160 }); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.04; s.shadow.radius = 2.2;
-  world = new World(scene, { boughs, bark, trees, treesN, grass }, geo, surfaces(gl, Q.surf, Q.sharp), Q, sky);
-  pit = new Cockpit(scene, cab); spray = new Spray(scene, touch ? 90 : 170, touch ? 70 : 140); world.hide = [pit.group, spray.leaves, spray.water];
+  const ground = await surfaces(gl, Q.surf, Q.sharp, breath); await sfx.make(breath);
+  world = new World(scene, { boughs, bark, trees, treesN, grass }, geo, ground, Q, sky);
+  pit = new Cockpit(scene, cab, touch); spray = new Spray(scene, touch ? 90 : 170, touch ? 70 : 140); world.hide = [pit.group, spray.leaves, spray.water];
   lens = new Lens(gl, Q);
   $('view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (S.mode === 'run') S.paused = true; open('<h2>The picture stopped</h2><p>Your device ran out of room for the graphics. Reload to carry on.</p><button id="ok" class="main">Reload</button>'); on('ok', () => location.reload()); });
-  resize(); say('Loading 95%');
-  await new Promise((r) => setTimeout(r, 30));
-  fresh(); render(1 / 60); // the first picture also prepares every shader
+  resize(); await breath();
+  fresh(); pose(1 / 60); await gl.compileAsync(scene, cam); await breath();
+  warm(); await breath(); render(1 / 60);
+  $('load').classList.add('gone'); setTimeout(() => { $('load').hidden = true; }, 500);
   $('go').disabled = false; $('go').textContent = 'Start'; welcome();
   requestAnimationFrame(frame);
 }
 
+/* Draws one picture with everything in it: signs, water, every kind of tree, flying dirt. A thing drawn for the
+   first time makes the graphics card stop and prepare, and that must not happen while driving */
+function warm() {
+  const was = [], near = world.close.flat(), counts = near.map((m) => m.count), t = world.water.material.uniforms, on = t.on.value;
+  scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); for (const m of near) m.count = Math.max(1, m.count);
+  t.on.value = 0; world.water.visible = false; if (world.mirror) { gl.setRenderTarget(world.mirror); gl.render(scene, cam); gl.setRenderTarget(null); } t.on.value = 1; world.water.visible = true;
+  lens.warm(scene, cam, pit.pane);
+  for (const [o, v, c] of was) { o.visible = v; o.frustumCulled = c; } near.forEach((m, i) => { m.count = counts[i]; }); t.on.value = on;
+}
+
 /* ---------- a run ---------- */
 function fresh() {
+  if (ease > 14 && scale < 1) { scale = Math.min(1, scale * 1.12); store.set('scale', scale); resize(); } ease = 0; // the last run was easy for this device
   stage = new Stage((Math.random() * 2 ** 31) | 0); stage.grow(900); car = new Car(stage);
   world.begin(stage); world.update(car, true);
   Object.assign(S, { t: 0, note: 0, told: [], hurt: false, wide: -9, flag: {}, want: 0, key: 0, wet: 0, wetAge: 9, crack: 0, grey: 0, dead: 0, shake: 0, gear: 1, shiftT: 9, rpm: 0.1, tilt: 0, spinOut: 0, now: 0 });
   Object.assign(eye, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, roll: 0, pitch: 0, yaw: 0, bob: 0, vb: 0 });
-  sky.tint(0); sky.queue(0); lens.first = true; lens.last.uniforms.seed.value = 1 + Math.random() * 50; pit.wiping = 0; pit.sweep = 0; pit.glass.material.uniforms.dirt.value = 0.35;
+  sky.set(0); lens.first = true; lens.last.uniforms.seed.value = 1 + Math.random() * 50; pit.wiping = 0; pit.sweep = 0; pit.glass.material.uniforms.dirt.value = 0.35;
   S.lines = ''; script(); goal(null); health(true);
 }
 const mode = (m) => { S.mode = m; document.body.classList.toggle('home', m === 'home'); document.body.classList.toggle('run', m === 'count' || m === 'run' || m === 'crash'); stir(); };
@@ -276,7 +290,7 @@ function render(dt) {
 }
 
 /* ---------- the clock of the page ---------- */
-let last = 0, resting = false, restT = 0, slowT = 0, frames = 0, spent = 0, good = 0, raised = 0, hud = 0;
+let last = 0, resting = false, restT = 0, spent = 0, times = [], fall = null, capped = false, hud = 0;
 function stir() { clearTimeout(restT); restT = setTimeout(() => { resting = true; }, 25000); if (resting) { resting = false; last = 0; requestAnimationFrame(frame); } }
 const still = () => S.paused || document.hidden || S.mode === 'over' || (resting && S.mode === 'home');
 function frame(now) {
@@ -287,7 +301,18 @@ function frame(now) {
   const n = Math.max(1, Math.ceil(dt / 0.0084)); for (let i = 0; i < n; i++) tick(dt / n);
   render(dt);
   if (S.mode === 'run') { if (now - hud > 80) { hud = now; $('time').textContent = clock(S.t * 100); $('dist').textContent = Math.round(car.v * 3.6) + ' km/h'; } $('hand').setAttribute('transform', `translate(${(car.wheel * 200).toFixed(1)} 0)`); }
-  if (S.mode === 'run' && real < 0.25) { frames++; spent += real; if (spent > 1.2) { const ms = (spent / frames) * 1000; frames = 0; spent = 0; if (ms > 20.5 && scale > 0.5) { scale = Math.max(0.5, scale * (ms > 30 ? 0.76 : 0.88)); good = 0; store.set('scale', scale); resize(); } else if (ms < 17.6 && scale < 1 && raised < 2 && ++good > 9) { good = 0; raised++; scale = Math.min(1, scale * 1.12); resize(); } if (location.hash === '#fps') tip(`${(1000 / ms).toFixed(0)} fps, picture ${lens.w}×${lens.h}`, 1500); } }
+  if (S.mode === 'run' || S.mode === 'count') pace(real);
+}
+/* Makes the picture smaller when this device is too slow for it. Changing the size costs a moment, so it goes by the
+   middle one of many frames: a single late frame says nothing. It only grows again between two runs */
+function pace(real) {
+  if (real > 0.25) return; times.push(real * 1000); spent += real; if (spent < (S.mode === 'count' ? 0.8 : 1.5) || times.length < 14) return;
+  const ms = times.sort((a, b) => a - b)[times.length >> 1]; times = []; spent = 0;
+  if (location.hash === '#fps') tip(`${(1000 / ms).toFixed(0)} fps, picture ${lens.w}×${lens.h}`, 1700);
+  if (ms < 17.6) ease++; if (ms < 20.5 || capped) return;
+  ease = -99; if (fall && ms > 31 && ms < 35.5 && ms > fall.ms * 0.93 && ++fall.n > 1) { capped = true; scale = fall.from; } // smaller didn't help, as with a phone that saves power by drawing 30 a second
+  else if (scale > 0.5) { fall ||= { ms, from: scale, n: 0 }; scale = Math.max(0.5, scale * (ms > 30 ? 0.76 : 0.88)); } else return;
+  store.set('scale', scale); resize();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.mode === 'run' || S.mode === 'count') pause(); ac?.suspend(); } else { ac?.resume(); sfx.mute(); stir(); } });
 
@@ -356,7 +381,7 @@ addEventListener('blur', () => { keys.l = keys.r = 0; });
 function setMute(m) { muted = m; store.set('mute', m); sfx.mute(); $('waves').setAttribute('d', m ? 'M14 6l6 8M20 6l-6 8' : 'M14 6q3 4 0 8M17 3q6 7 0 14'); $('mute').setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off'); }
 $('mute').onclick = () => { setMute(!muted); if (S.mode === 'run' && !S.paused) sfx.engine(0.75, 0.05); };
 setMute(muted); document.body.classList.toggle('linked', !!ALL_GAMES);
-load().catch((err) => { console.error(err); $('go').textContent = 'Can’t start'; $('record').textContent = 'This browser can’t draw the game. Try an up to date Chrome, Safari or Firefox.'; });
+load().catch((err) => { console.error(err); $('load').hidden = true; $('go').textContent = 'Can’t start'; $('record').textContent = 'This browser can’t draw the game. Try an up to date Chrome, Safari or Firefox.'; });
 /* for testing from the console */
 export const debug = { S, tick, render, get car() { return car; }, get stage() { return stage; }, get gl() { return gl; }, get pit() { return pit; }, get world() { return world; }, crash, sky: () => sky, lens: () => lens };
 if (location.hash === '#test') window.debug = debug;

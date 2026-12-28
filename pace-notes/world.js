@@ -1,9 +1,9 @@
 /* Pace Notes: the land beside and under the road. Tiles of ground, a ribbon of gravel on top,
    trees that turn into flat pictures far away, grass, signs and the water of the fords. */
 import * as T from './three.js?v=94707d39';
-import { U, wire, FOG_PARS } from './sky.js?v=1d53f028';
+import { U, wire, FOG_PARS } from './sky.js?v=16063409';
 import { smooth, random } from './engine.js?v=c1851881';
-import { NOISE } from './textures.js?v=029a5f45';
+import { NOISE } from './textures.js?v=0ed388e1';
 
 const TILE = 96, CHUNK = 32, KINDS = ['spruce', 'young', 'birch', 'pine'], TALL = [18, 9, 16, 20];
 const hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -51,7 +51,7 @@ function leafy(name, map, through, vert, far, extra = {}) {
 
 export class World {
   constructor(scene, tex, geo, surf, q, sky) {
-    this.scene = scene; this.q = q; this.sky = sky; this.tiles = new Map(); this.chunks = new Map(); this.jobs = []; this.reach = q.reach;
+    this.scene = scene; this.q = q; this.sky = sky; this.tiles = new Map(); this.chunks = new Map(); this.job = null; this.reach = q.reach;
     this.root = new T.Group(); scene.add(this.root);
     const R = (this.near = q.near), far = { uNear: { value: R } };
     /* ground and road: one material, the road fades in where it is close */
@@ -122,7 +122,7 @@ export class World {
   begin(stage) {
     for (const t of this.tiles.values()) this.drop(t);
     for (const c of this.chunks.values()) this.drop(c);
-    this.tiles.clear(); this.chunks.clear(); this.jobs = []; this.stage = stage; this.cells = new Map(); this.done = 0; this.treeT = 0;
+    this.tiles.clear(); this.chunks.clear(); this.job = null; this.full = null; this.stage = stage; this.cells = new Map(); this.done = 0; this.treeT = 0;
     this.pads = [];
   }
   drop(t) { for (const m of t.list || []) { this.root.remove(m); if (m.geometry !== this.tuft && m.geometry !== this.card) m.geometry.dispose(); m.dispose?.(); } t.gone = true; }
@@ -163,8 +163,9 @@ export class World {
   }
   woods(x, z) { return smooth(-0.55, -0.12, this.stage.noise(x / 120 + 200, z / 120) + 0.4 * this.stage.noise(x / 40, z / 40 + 50)); }
 
-  /* ---------- a tile of ground with its trees ---------- */
-  tile(tx, tz) {
+  /* ---------- a tile of ground with its trees ----------
+     tile and chunk stop at every yield, so the work can be spread over many frames */
+  *tile(tx, tz) {
     const x0 = tx * TILE, z0 = tz * TILE, near = this.roadNear(x0, z0, x0 + TILE, z0 + TILE, 60), g = this.stage;
     let dm = 1e9; const cx = x0 + TILE / 2, cz = z0 + TILE / 2;
     for (const i of near) dm = Math.min(dm, Math.max(Math.abs(g.x[i] - cx), Math.abs(g.z[i] - cz)) - TILE / 2);
@@ -172,6 +173,7 @@ export class World {
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, x = x0 + (i - 1) * s, z = z0 + (j - 1) * s; h[k] = this.height(x, z, near, o);
       P[k * 3] = (i - 1) * s; P[k * 3 + 2] = (j - 1) * s; R[k * 4] = 99; R[k * 4 + 2] = 3; const wd = this.woods(x, z) * smooth(1.5, 9, o.e); R[k * 4 + 3] = 1 - 0.62 * wd;
+      if (i === W - 1) yield;
     }
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, a = h[j * W + Math.max(0, i - 1)], b = h[j * W + Math.min(W - 1, i + 1)], c = h[Math.max(0, j - 1) * W + i], d = h[Math.min(W - 1, j + 1) * W + i], nx = a - b, nz = c - d, l = Math.hypot(nx, 2 * s, nz);
@@ -186,6 +188,7 @@ export class World {
     // trees, closer together where the road passes
     const step = n === 36 ? 5 : n === 16 ? 6.6 : 9.5, spots = [], kinds = [], c = Math.floor(TILE / step);
     for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) {
+      if (i === 0) yield;
       const r = (q) => hash(tx * 1000 + i, tz * 1000 + j, q), x = x0 + (i + r(1)) * step, z = z0 + (j + r(2)) * step;
       if (r(3) > this.woods(x, z) * 0.95) continue;
       const y = this.height(x, z, near, o); if (o.e < 3.3 + r(4) * 1.8) continue;
@@ -211,7 +214,7 @@ export class World {
   /* height of the road's own surface at a side offset */
   static bed(x, half) { const a = Math.abs(x), e = a - half; return 0.07 * (1 - Math.min(1, (a / half) ** 2)) - 0.045 * Math.exp(-(((a - 0.8) / 0.3) ** 2)) + (e > 0 ? -0.05 * e + 0.05 * Math.sin(Math.min(1, e / 1.2) * Math.PI) : 0) - (e > 2 ? (e - 2) * 0.7 : 0); }
   /* 32 metres of road, with the grass beside it */
-  chunk(n) {
+  *chunk(n) {
     const g = this.stage, s0 = n * CHUNK, ox = Math.round(g.x[s0] / 48) * 48, oz = Math.round(g.z[s0] / 48) * 48, X = [-1, -0.93, -0.72, -0.5, -0.36, -0.26, -0.13, 0, 0.13, 0.26, 0.36, 0.5, 0.72, 0.93, 1], C = X.length + 6, L = CHUNK + 1, P = new Float32Array(C * L * 3), N = new Float32Array(C * L * 3), R = new Float32Array(C * L * 4);
     for (let j = 0; j < L; j++) {
       const i = Math.min(g.length - 2, s0 + j), c = Math.cos(g.h[i]), s = Math.sin(g.h[i]), w = g.w[i], up = g.y[i + 1] - g.y[Math.max(0, i - 1)], span = i > 0 ? 2 : 1;
@@ -227,6 +230,7 @@ export class World {
     const m = new T.Mesh(geo, this.ground); m.position.set(ox, 0, oz); m.receiveShadow = true; m.renderOrder = 1; m.updateMatrixWorld(); m.matrixAutoUpdate = false;
     const t = { list: [m], s: s0, trees: [] }, near = this.roadNear(g.x[s0] - 40, g.z[s0] - 40, g.x[s0] + 40, g.z[s0] + 40, 30), num = this.q.grass, tf = [], at = [], o = {};
     for (let j = 0; j < CHUNK; j++) for (let q = 0; q < num; q++) {
+      if (q === 0 && !(j & 1)) yield;
       const r = (z) => hash(s0 + j, q, z + 20), i = s0 + j, side = r(1) < 0.5 ? -1 : 1, e = q < num * 0.55 ? 0.25 + r(2) * 2.0 : 2 + r(2) ** 1.6 * 13, x = side * (g.w[i] + e), wx = g.x[i] + Math.cos(g.h[i]) * x + Math.sin(g.h[i]) * r(3), wz = g.z[i] + Math.sin(g.h[i]) * x - Math.cos(g.h[i]) * r(3);
       if (g.noise(wx / 9 + 30, wz / 9) < -0.42 + (e < 0.7 ? 0.35 : 0)) continue;
       const y = e < 2.1 ? g.y[i] + World.bed(x, g.w[i]) : this.height(wx, wz, near, o); if (e >= 2.1 && o.e < 2) continue;
@@ -280,7 +284,7 @@ export class World {
     this.mirror = q.mirror ? new T.WebGLRenderTarget(q.mirror, q.mirror / 2, { type: T.HalfFloatType }) : null;
     this.mcam = new T.PerspectiveCamera();
     const mat = new T.ShaderMaterial({
-      transparent: true, uniforms: { ...U, mir: { value: this.mirror?.texture || null }, view: { value: this.sky.view.texture }, on: { value: 0 }, mvp: { value: new T.Matrix4() }, hit: { value: new T.Vector4(0, 0, -99, 0) } },
+      transparent: true, uniforms: { ...U, mir: { value: this.mirror?.texture || null }, view: this.sky.seen, on: { value: 0 }, mvp: { value: new T.Matrix4() }, hit: { value: new T.Vector4(0, 0, -99, 0) } },
       vertexShader: 'varying vec3 vRel,vP; varying vec4 vM; uniform mat4 mvp; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vRel=w.xyz-cameraPosition; vM=mvp*w; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `${NOISE} uniform sampler2D mir,view; uniform float on; uniform vec4 hit; varying vec3 vRel,vP; varying vec4 vM; ${FOG_PARS}
         float wv(vec2 p){ return vn(p*vec2(1.2,3.)+vec2(uTime*1.1,0.),256.)*.5+vn(p*vec2(3.1,7.)+vec2(uTime*2.1,3.),256.)*.28+vn(p*9.+vec2(uTime*2.6,0.),256.)*.16; }
@@ -304,24 +308,43 @@ export class World {
     // cut away everything under the water
     const pl = new T.Plane(new T.Vector3(0, 1, 0), -f.y + 0.05).applyMatrix4(m.matrixWorldInverse), P = m.projectionMatrix.elements, c = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), q = new T.Vector4((Math.sign(c.x) + P[8]) / P[0], (Math.sign(c.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
     c.multiplyScalar(2 / c.dot(q)); P[2] = c.x; P[6] = c.y; P[10] = c.z + 1; P[14] = c.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
+    if (this.q.mirrorSkip && (this.turn = !this.turn) && this.mirrored === f) { u.on.value = 1; return; } this.mirrored = f;
     u.mvp.value.copy(m.projectionMatrix).multiply(m.matrixWorldInverse);
-    const hide = this.hide || []; w.visible = false; for (const h of hide) h.visible = false;
+    const hide = [...(this.hide || []), ...[...this.chunks.values()].filter((c) => c.grass?.visible).map((c) => c.grass)]; w.visible = false; for (const h of hide) h.visible = false;
     const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(this.mirror); renderer.clear(); renderer.render(this.scene, m); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = was;
     w.visible = true; for (const h of hide) h.visible = true; u.on.value = 1;
   }
   splash(x, z) { const p = this.water.worldToLocal(new T.Vector3(x, 0, z)); this.water.material.uniforms.hit.value.set(p.x, p.z, U.uTime.value, 1); }
 
   /* ---------- keep the land around the car ready ---------- */
-  update(car, all = false) {
-    this.index();
-    const px = car.x + Math.sin(car.h) * this.reach * 0.42, pz = car.z - Math.cos(car.h) * this.reach * 0.42, r = this.reach * 0.78, want = [];
+  /* the nearest piece that is still missing */
+  pick(car, px, pz, r) {
+    let best = null, near = 1e9;
     for (let a = Math.floor((px - r) / TILE); a <= Math.floor((px + r) / TILE); a++) for (let b = Math.floor((pz - r) / TILE); b <= Math.floor((pz + r) / TILE); b++) {
-      const d = Math.hypot((a + 0.5) * TILE - px, (b + 0.5) * TILE - pz), k = a + ',' + b; if (d > r + TILE * 0.4) continue;
-      if (!this.tiles.has(k)) want.push([Math.hypot((a + 0.5) * TILE - car.x, (b + 0.5) * TILE - car.z), () => { const t = this.tile(a, b); t.x = (a + 0.5) * TILE; t.z = (b + 0.5) * TILE; this.add(t); this.tiles.set(k, t); }]);
+      const x = (a + 0.5) * TILE, z = (b + 0.5) * TILE; if (Math.hypot(x - px, z - pz) > r + TILE * 0.4 || this.tiles.has(a + ',' + b)) continue;
+      const d = Math.hypot(x - car.x, z - car.z); if (d < near) { near = d; best = { a, b, x, z, soon: d < 150 }; }
     }
     const n0 = Math.floor(car.s / CHUNK) - 1, far = Math.ceil((this.reach * 0.95) / CHUNK);
-    for (let n = Math.max(0, n0); n < n0 + far && (n + 1) * CHUNK + 2 < this.stage.length; n++) if (!this.chunks.has(n)) want.push([(n - n0) * CHUNK * 0.6, () => { const t = this.chunk(n); this.add(t); this.chunks.set(n, t); }]);
-    if (want.length) { want.sort((a, b) => a[0] - b[0]); const end = performance.now() + (all ? 1e9 : 2.5); let i = 0; do want[i++][1](); while (i < want.length && performance.now() < end); this.fresh = true; }
+    for (let n = Math.max(0, n0); n < n0 + far && (n + 1) * CHUNK + 2 < this.stage.length; n++) if (!this.chunks.has(n)) { const d = (n - n0) * CHUNK * 0.6; if (d < near) { near = d; best = { n, soon: (n - n0) * CHUNK < 130 }; } break; }
+    if (best) { best.work = best.n === undefined ? this.tile(best.a, best.b) : this.chunk(best.n); }
+    return best;
+  }
+  build(car, px, pz, r, all) {
+    const start = performance.now();
+    do {
+      if (!this.job) {
+        if (!all && this.full && Math.hypot(px - this.full.x, pz - this.full.z) < 3) return; // nothing was missing a moment ago
+        this.job = this.pick(car, px, pz, r); if (!this.job) { this.full = { x: px, z: pz }; return; } this.full = null;
+      }
+      const j = this.job, w = j.work.next(); if (!w.done) continue;
+      const t = w.value; this.job = null; this.add(t); this.fresh = true;
+      if (j.n === undefined) { t.x = j.x; t.z = j.z; this.tiles.set(j.a + ',' + j.b, t); } else this.chunks.set(j.n, t);
+    } while (all || performance.now() - start < (this.job?.soon ? 5 : 1.8));
+  }
+  update(car, all = false) {
+    this.index();
+    const px = car.x + Math.sin(car.h) * this.reach * 0.42, pz = car.z - Math.cos(car.h) * this.reach * 0.42, r = this.reach * 0.78, n0 = Math.floor(car.s / CHUNK) - 1;
+    this.build(car, px, pz, r, all);
     for (const [k, t] of this.tiles) if (Math.hypot(t.x - px, t.z - pz) > r + TILE * 1.6) { this.drop(t); this.tiles.delete(k); }
     for (const [n, t] of this.chunks) { if (n < n0 - 1) { this.drop(t); this.chunks.delete(n); } else if (t.grass) t.grass.visible = t.s < car.s + this.q.grassFar + 10; }
     // the trees close enough to be real ones

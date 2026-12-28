@@ -9,7 +9,7 @@ html{-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 input{-webkit-user-select:text;user-select:text}
 body{background:#000;color:var(--bone);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
 h1,h2,b,button,#time,#big{font-family:Num,"Arial Narrow",sans-serif;font-weight:600}
-#stage{position:absolute;left:0;top:0;overflow:hidden;background:#0b0c0d;transform-origin:0 0;container-type:size;--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#0b0c0d;transform-origin:0 0;container-type:size;--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
 #stage.spun{--l:env(safe-area-inset-top);--r:env(safe-area-inset-bottom);--t:env(safe-area-inset-right);--b:env(safe-area-inset-left)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font-size:20px;line-height:1;color:var(--bone);background:rgba(242,239,232,.12);border:0;border-radius:3px;min-height:46px;padding:0 20px;cursor:pointer;touch-action:manipulation}
@@ -98,3 +98,10 @@ input{flex:1;font:500 17px Barlow,sans-serif;color:var(--bone);background:#0c0e1
 .ways button{background:none;padding:0 18px;min-height:48px}
 .ways [aria-pressed=true]{background:var(--bone);color:var(--ink)}
 #title .row{gap:12px;align-items:center}
+
+#load{position:absolute;inset:0;z-index:4;background:#101214;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;transition:opacity .45s}
+#load.gone{opacity:0;pointer-events:none}
+#load>b{font-size:clamp(44px,14cqh,84px);line-height:1}
+#load i{display:block;width:min(340px,70cqw);height:6px;border-radius:3px;background:#2b2f33;overflow:hidden}
+#load u{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 0;transition:transform .25s}
+#load p{color:var(--dim)}#part{display:inline-block;min-width:3em;text-align:left;font-variant-numeric:tabular-nums;color:var(--bone)}

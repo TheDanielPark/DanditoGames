@@ -1,7 +1,7 @@
 /* Pace Notes: the sky and the light. One function gives every color for a moment of the evening,
    the sky is painted into a high dynamic range picture, and that picture lights everything. */
 import * as T from './three.js?v=94707d39';
-import { NOISE, paint } from './textures.js?v=029a5f45';
+import { NOISE, paint, screen } from './textures.js?v=0ed388e1';
 
 /* Shared by every material, so one change reaches all of them */
 export const U = {
@@ -38,14 +38,15 @@ void main(){ float a=(v.x-.5)*6.2831853,e=(v.y-.5)*3.14159265; vec3 d=vec3(cos(e
   else c=mix(c,low*.8,smoothstep(.0,-.05,d.y));
   gl_FragColor=vec4(max(c,0.),1.); }`;
 
+const STRIPS = 8;
 export class Sky {
   constructor(renderer, scene, size) {
-    this.r = renderer; this.scene = scene; this.now = -1; this.asked = -1; this.side = -0.42;
+    this.r = renderer; this.scene = scene; this.asked = -1; this.side = -0.42;
     const rt = (w) => new T.WebGLRenderTarget(w, w / 2, { type: T.HalfFloatType, depthBuffer: false, wrapS: T.RepeatWrapping, minFilter: T.LinearFilter });
-    this.view = rt(size); this.env = rt(256); this.env.texture.mapping = T.EquirectangularReflectionMapping;
+    this.views = [rt(size), rt(size)]; this.mat = screen(SKY, Object.fromEntries(['sunDir', 'top', 'low', 'glow', 'cloud', 'dark', 'sunCol'].map((k) => [k, { value: new T.Vector3() }]).concat([['stars', { value: 0 }], ['trees', { value: 0 }]]))); this.env = rt(256); this.env.texture.mapping = T.EquirectangularReflectionMapping;
     this.pm = new T.PMREMGenerator(renderer);
     this.dome = new T.Mesh(new T.SphereGeometry(800, 48, 24), new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, uniforms: { map: { value: this.view.texture }, ...U },
+      side: T.BackSide, depthWrite: false, uniforms: { map: (this.seen = { value: this.views[0].texture }), ...U },
       vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position=p.xyww; }',
       fragmentShader: `uniform sampler2D map; uniform vec3 uSun,uSunCol,uFog,uFogSun; varying vec3 d; void main(){ vec3 n=normalize(d); float a=atan(n.x,-n.z)/6.2831853+.5; 
         vec3 c=textureLod(map,vec2(a,asin(clamp(n.y,-1.,1.))/3.14159265+.5),0.).rgb; float s=dot(n,uSun); c+=uSunCol*smoothstep(.99965,.9999,s)*14.;
@@ -61,14 +62,19 @@ export class Sky {
     U.uFog.value.setRGB(...L.fog); U.uFogSun.value.setRGB(...L.fogSun); U.uFogDen.value = L.den; U.uHead.value = L.head;
     this.sun.color.setRGB(...L.sun); this.sun.intensity = 1;
   }
-  /* Painting the sky again is real work, so it is spread over three frames */
-  queue(now) { if (Math.abs(now - this.now) < 0.012) return; this.asked = now; this.jobs = [0, 1, 2]; }
+  /* Painting the sky again is real work, so it goes a strip a frame onto a spare picture, which then takes over.
+     The shader is made once: making it again each time stopped the game for a moment */
+  queue(now) { if (Math.abs(now - this.asked) < 0.012) return; this.asked = now; this.jobs = Array.from({ length: STRIPS + 2 }, (_, i) => i); }
   work() {
     if (!this.jobs?.length) return;
-    const job = this.jobs.shift(), L = light(this.asked), V = (a) => ({ value: new T.Vector3(...a) }), n = new T.Vector3(Math.sin(this.side), Math.tan(L.up), -Math.cos(this.side)).normalize();
-    const u = { sunDir: { value: n }, top: V(L.top), low: V(L.low), glow: V(L.glow), cloud: V(L.cloud), dark: V(L.dark), sunCol: V(L.sun), stars: { value: Math.max(0, this.asked - 1.8) }, trees: { value: job } };
-    if (job === 0) paint(this.r, this.view, SKY, u); else if (job === 1) paint(this.r, this.env, SKY, u);
-    else { this.made = this.pm.fromEquirectangular(this.env.texture, this.made); this.scene.environment = this.made.texture; this.now = this.asked; }
+    const job = this.jobs.shift(), L = light(this.asked), u = this.mat.uniforms;
+    u.sunDir.value.set(Math.sin(this.side), Math.tan(L.up), -Math.cos(this.side)).normalize(); for (const k of ['top', 'low', 'glow', 'cloud', 'dark']) u[k].value.set(...L[k]); u.sunCol.value.set(...L.sun);
+    u.stars.value = Math.max(0, this.asked - 1.8); u.trees.value = job < STRIPS ? 0 : 1;
+    if (job < STRIPS) {
+      const v = this.views[1], h = v.height / STRIPS; v.scissorTest = true; v.scissor.set(0, job * h, v.width, h); paint(this.r, v, this.mat);
+      if (job === STRIPS - 1) { this.views.reverse(); this.seen.value = this.views[0].texture; }
+    } else if (job === STRIPS) paint(this.r, this.env, this.mat);
+    else { this.made = this.pm.fromEquirectangular(this.env.texture, this.made); this.scene.environment = this.made.texture; }
   }
   set(now) { this.tint(now); this.queue(now); while (this.jobs?.length) this.work(); }
 }

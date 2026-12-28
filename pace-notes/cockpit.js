@@ -1,7 +1,7 @@
 /* Pace Notes: the inside of the car. The shapes come from cockpit.bin, everything that moves is posed here. */
 import * as T from './three.js?v=94707d39';
-import { U, wire } from './sky.js?v=1d53f028';
-import { NOISE } from './textures.js?v=029a5f45';
+import { U, wire } from './sky.js?v=16063409';
+import { NOISE } from './textures.js?v=0ed388e1';
 
 /* Each material: color, roughness, metalness, and a fine pattern in the surface */
 const LOOK = {
@@ -30,7 +30,7 @@ const PATTERN = {
   helmet: 'float s=vP.x-SX; diffuseColor.rgb=abs(s)<.022?vec3(.62,.03,.02):abs(s)<.034?vec3(.01,.025,.09):diffuseColor.rgb; if(vP.y<1.205)diffuseColor.rgb=vec3(.012,.026,.085); bump(30.,.01); gRo=.9+.8*vn(q*50.,4096.)*vn(q*9.,4096.);', '': 'gRo=.8+.5*vn(q*80.,4096.); dust(.05);',
 };
 export class Cockpit {
-  constructor(scene, geo, night) {
+  constructor(scene, geo, small) {
     this.group = new T.Group(); scene.add(this.group);
     const cab = { uCab: { value: 0 }, livery: { value: livery() } }; this.cab = cab;
     const mats = {}, mat = (name, sx = 0) => (mats[name + sx] ||= (() => {
@@ -66,8 +66,9 @@ export class Cockpit {
     const pg = new T.Mesh(sheet, pm); pg.receiveShadow = true; book.add(pg);
     const cover = new T.Mesh(new T.BoxGeometry(0.222, 0.008, 0.165), wire(new T.MeshStandardMaterial({ color: 0x101215, roughness: 0.6 }))); cover.castShadow = true; book.add(cover);
     const coil = new T.MeshStandardMaterial({ color: 0xb8b8b8, metalness: 0.9, roughness: 0.3 }); wire(coil); for (let i = 0; i < 17; i++) { const c = new T.Mesh(this.coil || (this.coil = new T.TorusGeometry(0.0062, 0.0011, 5, 10)), coil); c.position.set(-0.098 + i * 0.01225, 0.006, -0.079); c.rotation.y = Math.PI / 2; book.add(c); }
-    // screens
-    const screen = (w, h, x, y, z, rx, ry, sw, sh) => { const c = canvas(w, h), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(sw, sh), wire(new T.MeshBasicMaterial({ map: t }))); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); this.group.add(m); return { g: c.getContext('2d'), t, m }; };
+    // screens, with fewer points on a phone, because they are drawn again and again
+    const fine = small ? 0.5 : 1;
+    const screen = (w, h, x, y, z, rx, ry, sw, sh) => { const c = canvas(w * fine, h * fine), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(sw, sh), wire(new T.MeshBasicMaterial({ map: t }))); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); this.group.add(m); const g = c.getContext('2d'); g.scale(fine, fine); return { g, t, m }; };
     this.dash = screen(640, 224, -0.36, 1.0055, -0.4488, -0.18, 0, 0.196, 0.0686); this.trip = screen(320, 128, 0.332, 1.0205, -0.4755, -0.25, -0.25, 0.146, 0.0584);
     // windscreen: a film of dirt that shows when the sun is on it, clean where the wipers go
     const gl = new T.BufferGeometry(), A = [], V = []; for (let j = 0; j <= 8; j++) for (let i = 0; i <= 12; i++) { const t = j / 8, u = i / 12, w = 0.745 + (0.585 - 0.745) * t, b = 0.05 * (1 - (2 * u - 1) ** 2); A.push(-w + 2 * w * u, 0.985 + 0.42 * t + b * 0.25, -1 + 0.7 * t - b); V.push(u, t); } const I = []; for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) { const a = j * 13 + i; I.push(a, a + 1, a + 13, a + 1, a + 14, a + 13); }
@@ -81,7 +82,7 @@ export class Cockpit {
     this.glass.renderOrder = 8; this.pane = new T.Scene(); this.pane.add(this.glass); this.glass.matrixAutoUpdate = false; // drawn on its own, so the motion blur leaves it alone
     // wipers
     const rub = mat('plastic'); this.wipers = [-0.36, 0.30].map((x) => { const g = new T.Group(); g.position.set(x, 0.998, -1.0); const base = new T.Group(); base.rotation.x = -(Math.PI / 2 - 1.03); g.add(base); const arm = new T.Group(); base.add(arm); const B = (w, h, d, y, z) => { const ge = new T.BoxGeometry(w, h, d); ge.setAttribute('ao', new T.BufferAttribute(new Float32Array(ge.attributes.position.count).fill(1), 1)); const m = new T.Mesh(ge, rub); m.position.set(0, y, z); arm.add(m); }; B(0.012, 0.34, 0.012, 0.17, -0.03); B(0.012, 0.44, 0.022, 0.33, -0.022); this.group.add(g); return arm; });
-    this.sweep = 0; this.wiping = 0; this.gearWas = 0; this.kick = 0; this.shown = '';
+    this.sweep = 0; this.wiping = 0; this.gearWas = 0; this.shownT = 0; this.kick = 0; this.shown = '';
     this.pose(0); this.wipe(0);
   }
   /* wheel in radians, clockwise */
@@ -97,12 +98,13 @@ export class Cockpit {
   wipe(dt) { if (this.wiping > 0 || this.sweep > 0.02) { this.sweep += dt * 5.4; if (this.sweep > Math.PI * 2) { this.sweep -= Math.PI * 2; if (--this.wiping <= 0) { this.wiping = 0; this.sweep = 0; } } } const a = 1.50 - (1 - Math.cos(this.sweep)) * 0.5 * 2.75; for (const w of this.wipers) w.rotation.z = a; }
   /* what the screens say. rpm from 0 to 1 */
   show(gear, kmh, rpm, dist, time) {
-    const key = [gear, Math.round(kmh), Math.round(rpm * 24)].join(); if (key === this.shown) return; this.shown = key;
+    const key = [gear, Math.round(kmh), Math.round(rpm * 20)].join(), now = performance.now(); if (key === this.shown || (now - this.shownT < 90 && gear === this.gearWas)) return; this.shown = key; this.shownT = now; this.gearWas = gear;
     const { g, t } = this.dash; g.fillStyle = '#04070a'; g.fillRect(0, 0, 640, 224); const n = 20;
     for (let i = 0; i < n; i++) { const on = i / n < rpm; g.fillStyle = on ? (i < 11 ? '#2fd06a' : i < 16 ? '#f2b51c' : '#ff3322') : '#141a1f'; g.fillRect(14 + i * 30.8, 12, 25, 34); }
     g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f7f8'; g.textAlign = 'center'; g.font = '600 178px Num,"Arial Narrow",sans-serif'; g.fillText(gear || 'N', 320, 204);
     g.font = '600 104px Num,"Arial Narrow",sans-serif'; g.textAlign = 'right'; g.fillText(Math.round(kmh), 210, 158); g.textAlign = 'left'; g.fillText((dist / 1000).toFixed(1), 430, 158); g.fillStyle = '#7f929c'; g.font = '600 34px Num,sans-serif'; g.textAlign = 'right'; g.fillText('km/h', 210, 200); g.textAlign = 'left'; g.fillText('km', 432, 200); t.needsUpdate = true;
-    const b = this.trip.g; b.fillStyle = '#170a02'; b.fillRect(0, 0, 320, 128); b.fillStyle = '#ff9a2e'; b.font = '600 92px Num,"Arial Narrow",sans-serif'; b.textAlign = 'right'; b.fillText((dist / 1000).toFixed(2), 300, 96); this.trip.t.needsUpdate = true;
+    const far = (dist / 1000).toFixed(2); if (far === this.far) return; this.far = far;
+    const b = this.trip.g; b.fillStyle = '#170a02'; b.fillRect(0, 0, 320, 128); b.fillStyle = '#ff9a2e'; b.font = '600 92px Num,"Arial Narrow",sans-serif'; b.textAlign = 'right'; b.fillText(far, 300, 96); this.trip.t.needsUpdate = true;
   }
   /* lines: [{ text, sub, now }] written in the book */
   write(lines) {
