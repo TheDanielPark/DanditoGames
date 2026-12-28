@@ -27,3 +27,22 @@ if (ALL_GAMES) {
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown'])
     addEventListener(type, (e) => { if (e.target.closest?.('.all,.back')) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 }
+
+/* An iPhone turned on its side and back can leave the page pushed up, with its top out of sight.
+   After a turn, a scroll of one pixel and back makes it settle, and an open card starts from its top again */
+{
+  let wide = innerWidth > innerHeight;
+  const settle = () => {
+    if (document.activeElement?.tagName === 'INPUT') return; // the keyboard is up
+    const page = document.documentElement;
+    page.style.minHeight = 'calc(100% + 1px)';
+    scrollTo(0, 1); scrollTo(0, 0);
+    page.style.minHeight = '';
+  };
+  addEventListener('resize', () => {
+    if (innerWidth > innerHeight === wide) return;
+    wide = !wide;
+    document.getElementById('over').scrollTop = 0;
+    for (const ms of [0, 300, 800]) setTimeout(settle, ms);
+  });
+}
