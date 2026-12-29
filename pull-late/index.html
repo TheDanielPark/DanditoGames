@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact this site and the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pull Late</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="You jump out of a plane, and the score is how close to the ground you open your parachute. Ten places, three parachutes, and an altimeter you can’t always trust.">
+<meta property="og:title" content="Pull Late">
+<meta property="og:description" content="You jump out of a plane, and the score is how close to the ground you open your parachute. Ten places, three parachutes, and an altimeter you can’t always trust.">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/pull-late/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/pull-late/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=348f10c5">
+<link rel="modulepreload" href="three.js?v=14dc3b25">
+<link rel="modulepreload" href="engine.js?v=41d29b13">
+<link rel="modulepreload" href="shaders.js?v=a7001b19">
+<link rel="modulepreload" href="paint.js?v=d727127f">
+<link rel="modulepreload" href="land.js?v=5092a7cb">
+<link rel="modulepreload" href="people.js?v=6d00a291">
+<link rel="modulepreload" href="sound.js?v=d2eaa23b">
+</head>
+<body class="home">
+<canvas id="view" aria-label="The view of the skydiver from above"></canvas>
+<svg id="rule" aria-hidden="true"><path/></svg>
+<b id="tall" aria-hidden="true"></b>
+<div id="hud" aria-hidden="true">
+  <div id="where"><b id="lev"></b><span id="chutes"></span><span id="pts"></span></div>
+  <div id="alt"><svg viewBox="-60 -60 120 120"><circle r="56" class="case"/><path id="zone" class="zone"/><g id="ticks"></g><path id="needle" d="M-3.500 10 0-42 3.500 10Z"/><circle r="5" class="pin"/></svg><b id="num"></b></div>
+  <svg id="aim" viewBox="-20 -20 40 40"><path d="M-9 7 0-9 9 7 0 3Z"/></svg>
+  <p id="tip"></p>
+</div>
+<div id="big" aria-live="polite"></div>
+<button id="pull" aria-label="Pull the parachute"><svg viewBox="0 0 150 96" aria-hidden="true"><path d="M58 4h34v20H58Z" class="rope"/><path fill-rule="evenodd" d="M30 18h90q26 0 24 26l-4 26q-4 22-28 22H38q-24 0-28-22L6 44q-2-26 24-26Zm6 17q-13 0-11 12l3 17q2 11 13 11h68q11 0 13-11l3-17q2-12-11-12Z"/></svg><b>Pull</b></button>
+<header>
+  <nav>
+    <button id="pause" class="round" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4v16H4zM12 2h4v16h-4z" fill="currentColor"/></svg></button>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<main id="title"><h1>Pull Late</h1><p id="record"></p><button id="go" class="main" disabled>Loading</button></main>
+<section id="card" hidden></section>
+<section id="end" aria-live="polite" hidden></section>
+<div id="cut"></div>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="leaderboard.js?v=f3785966"></script>
+<script src="all.js?v=3303c974"></script>
+<script src="board.js?v=0a8fa277"></script>
+<script type="module" src="game.js?v=f8764601"></script>
+</body>
+</html>

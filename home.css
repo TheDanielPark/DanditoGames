@@ -10,6 +10,9 @@
 @font-face{font-family:Fell;src:url(nobodys-home/fell.woff2)}
 @font-face{font-family:Samurai;src:url(thousand-arrows/text.woff2)}
 @font-face{font-family:Pace;font-weight:600;src:url(pace-notes/num.woff2)}
+@font-face{font-family:Neon;src:url(echo/title.woff2)}
+@font-face{font-family:Lime;src:url(last-light/title.woff2)}
+@font-face{font-family:Bowl;src:url(pull-late/disp.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1d1030;--cream:#fff4dc;--bulb:#fff2b0}
 html{background:#2a1a6e;color:var(--ink);-webkit-text-size-adjust:100%}
@@ -29,7 +32,8 @@ header p{margin-top:6px;font-size:clamp(17px,2vw,21px)}
 /* the row of arcade cabinets, standing on the carpet */
 main{width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:calc(var(--floor) + 24px);--floor:calc(96px + env(safe-area-inset-bottom))}
 main::before{content:"";position:absolute;inset:auto -12px 0;height:var(--floor);background:#171040 url(carpet.svg) 0 0/240px 120px;border-top:6px solid #ffcf3f}
-ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:100%;max-width:520px}
+ul{position:relative;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:18px var(--gap);width:100%;max-width:520px;--n:2;--gap:14px}
+li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .cab{position:relative;display:block;color:var(--ink);text-decoration:none;transition:transform .15s;touch-action:manipulation}
 .cab:active{transform:translateY(4px)}.cab:focus-visible{outline:4px solid #fff;outline-offset:5px;border-radius:20px}
 @media(hover:hover){.cab:hover:not(:active){transform:translateY(-7px)}}
@@ -43,7 +47,6 @@ ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2
 .stick::before{content:"";position:absolute;left:-6px;top:-10px;width:17px;height:17px;border-radius:50%;background:#ff3f5e;border:3px solid var(--ink)}
 @keyframes stick{0%,55%,100%{transform:none}62%,74%{transform:rotate(-20deg)}82%,92%{transform:rotate(20deg)}}
 .btns{width:30px;height:13px;background:radial-gradient(circle 5px at 7px 50%,#ffd23c 96%,#0000),radial-gradient(circle 5px at 23px 50%,#5be08a 96%,#0000)}
-.base{display:none}
 
 /* Heat Check */
 .hero{width:36cqw;left:7cqw;bottom:3cqw;transform-origin:50% 100%;animation:shoot 3.4s infinite}
@@ -124,25 +127,39 @@ ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2
 @keyframes shot2{0%,18%{transform:translate(50cqw,-50cqw);opacity:1;animation-timing-function:linear}48%{transform:none;opacity:1}49%,100%{transform:none;opacity:0}}
 @keyframes slash{0%,44%{opacity:0;transform:rotate(-200deg)}45%{opacity:1;transform:rotate(-200deg)}56%{opacity:1;transform:rotate(100deg)}60%,100%{opacity:0;transform:rotate(120deg)}}
 
-/* ten cabinets: five rows of two on phones, two rows of five from 700px, one row of ten on wide screens */
+/* Echo: a clap lights up the maze. Six moments of the real thing, faded into each other */
+.wave{inset:0;background:url(echo/waves.webp) 0 0/600% 100%;opacity:0;animation:wave 5s infinite linear}
+.w1{background-position:20% 0;animation-delay:.12s}.w2{background-position:40% 0;animation-delay:.26s}.w3{background-position:60% 0;animation-delay:.46s}.w4{background-position:80% 0;animation-delay:.76s}.w5{background-position:100% 0;animation-name:fade;animation-delay:1.1s}
+@keyframes wave{0%{opacity:0}3%,9%{opacity:1}17%,100%{opacity:0}}
+@keyframes fade{0%{opacity:0}7%,12%{opacity:1}45%,100%{opacity:0}}
+
+/* Last Light: a wedge turns around the lamp and shows the same sea in full light; the picture in it turns back, so it stays put */
+.beam{inset:0;clip-path:polygon(50% 47%,16% -40%,84% -40%);animation:turn 11s infinite linear}
+.beam img{position:absolute;inset:0;width:100%;height:100%;animation:turn 11s infinite linear reverse}
+@keyframes turn{to{transform:rotate(1turn)}}
+
+/* Pull Late: the ground comes up, and the parachute opens at the last moment */
+.land{inset:0;width:100%;height:100%;transform-origin:50% 77%;animation:land 6s infinite}
+.diver{width:46cqw;left:27cqw;top:13cqw;animation:diver 6s infinite}
+.chute{width:84cqw;left:8cqw;top:20cqw;opacity:0;animation:chute 6s infinite}
+.cut{inset:0;background:#fff;opacity:0;animation:cut 6s infinite linear}
+@keyframes land{0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}66%{transform:scale(2.5);animation-timing-function:ease-out}100%{transform:scale(2.9)}}
+@keyframes diver{0%{transform:rotate(-7deg)}16%{transform:translateX(3cqw) rotate(6deg)}33%{transform:translateX(-3cqw) rotate(-6deg)}50%{transform:translateX(2cqw) rotate(5deg)}64%{transform:none;opacity:1}67%,100%{transform:scale(.7);opacity:0}}
+@keyframes chute{0%,63%{opacity:0;transform:scale(.15,.4)}65%{opacity:1}70%{opacity:1;transform:scale(1.08)}75%{transform:none}97%,100%{opacity:1;transform:translateY(5cqw) scale(.8)}}
+@keyframes cut{0%{opacity:1}5%,96%{opacity:0}100%{opacity:1}}
+
+/* thirteen cabinets: rows of two on phones, five from 700px, two rows of seven and six from 1060px; the last row is centered */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
   header{width:auto;margin-block:auto;padding:30px 70px 22px}
-  ul{grid-template-columns:repeat(5,minmax(0,1fr));gap:26px clamp(10px,1.800vw,24px);max-width:1180px}
+  ul{--n:5;--gap:clamp(10px,1.800vw,24px);row-gap:26px;max-width:1180px}
   .name{height:54px;font-size:calc(var(--s)*clamp(16px,2.35vw,28px))}.deck{height:56px}.play{font-size:clamp(16px,1.900vw,19px);padding:8px clamp(13px,1.900vw,22px) 9px}
 }
-/* wide screens: one row of full cabinets */
-@media(min-width:1400px){
-  ul{grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(9px,1vw,22px);max-width:1860px}
-  .name{height:58px;font-size:calc(var(--s)*clamp(16px,1.24vw,24px))}
-  .deck{margin-inline:-4px;height:60px;border-radius:8px}
-  .play{font-size:18px;padding:8px clamp(12px,1vw,20px) 9px}
-  .base{display:block;height:clamp(60px,22dvh,250px);margin:-4px 5px 0;border:4px solid var(--ink);border-width:4px 7px;border-radius:0 0 6px 6px;
-    background:linear-gradient(var(--ink),var(--ink)) 50% 46%/34px 40px no-repeat,linear-gradient(118deg,#0000 30%,var(--d) 30.3% 44%,#fff8 44.3% 49%,var(--d) 49.3% 63%,#0000 63.3%),linear-gradient(90deg,#0003 0 12%,#0000 12% 88%,#0003 88%),var(--c)}
-  .base{position:relative}.base::before{content:"";position:absolute;left:50%;top:46%;width:6px;height:16px;margin:-9px 0 0 -3px;border-radius:3px;background:#ffd23c;box-shadow:0 0 8px #ffd23c}
-  main{padding-bottom:42px;--floor:120px}
+@media(min-width:1060px){
+  ul{--n:7;--gap:clamp(12px,1.3vw,24px);max-width:1440px}
+  .name{font-size:calc(var(--s)*clamp(17px,1.68vw,27px))}
 }
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}.w3{opacity:1}.beam{transform:rotate(50deg)}.beam img{transform:rotate(-50deg)}}
 .heat-check{--c:#ff9a2e;--d:#d9501c;--s:0.78}.heat-check .name{font-family:Bungee,Fredoka,sans-serif}.heat-check .screen{background-image:url(heat-check/screen.webp)}
 .the-claw{--c:#ff7dbb;--d:#c42f80;--s:1}.the-claw .name{font-family:Sniglet,Fredoka,sans-serif}
 .on-the-dot{--c:#4fd8c0;--d:#158a7d;--s:1.05}.on-the-dot .name{font-family:Lilita,Fredoka,sans-serif}.on-the-dot .screen{background-image:url(on-the-dot/screen.webp)}
@@ -153,3 +170,6 @@ ul{position:relative;list-style:none;display:grid;grid-template-columns:repeat(2
 .nobodys-home{--c:#e8ddc2;--d:#6b1a13;--s:.9}.nobodys-home .name{font-family:Fell,Fredoka,serif;-webkit-text-stroke:.5px}.nobodys-home .screen{background-image:url(nobodys-home/screen.webp)}
 .pace-notes{--c:#f1eee6;--d:#c8301f;--s:1.12}.pace-notes .name{font-family:Pace,Fredoka,sans-serif;font-weight:600}
 .thousand-arrows{--c:#b9a6ff;--d:#4a2f8f;--s:.98}.thousand-arrows .name{font-family:Samurai,Fredoka,sans-serif}.thousand-arrows .screen{background-image:url(thousand-arrows/screen.webp)}
+.echo{--c:#1a1226;--d:#6a45c4;--s:1.25}.echo .name{font-family:Neon,Fredoka,sans-serif;color:#fff4dc;-webkit-text-stroke:.4px}.echo .screen{background:#000 url(echo/screen.webp) 0 0/100% 100%}
+.last-light{--c:#ffd98a;--d:#1f5a66;--s:.98}.last-light .name{font-family:Lime,Fredoka,serif}.last-light .screen{background-image:url(last-light/screen.webp)}
+.pull-late{--c:#8fd0ff;--d:#e2380f;--s:.8}.pull-late .name{font-family:Bowl,Fredoka,sans-serif}
