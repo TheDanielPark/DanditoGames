@@ -73,7 +73,7 @@ function begin(n, extra) {
   fit(); hud(); slam(G);
   const b = $('banner'); b.children[0].textContent = 'Level ' + n; b.children[1].textContent = NEWS[n] || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
   $('tip').classList.remove('on');
-  if (n === 1 && store.get('runs', 0) < 4) setTimeout(() => mode === 'live' && G.n === 1 && tip(touch ? 'Tap the maze to clap. Hold the round pad to walk.' : 'Space or click to clap. Arrow keys or WASD to walk.', 6000), 2600);
+  if (n === 1 && store.get('runs', 0) < 4) setTimeout(() => mode === 'live' && G.n === 1 && tip(touch ? 'Tap to clap. Drag anywhere to walk.' : 'Space or click to clap. Arrow keys or WASD to walk.', 6000), 2600);
   if (n === 3 && store.get('stone', 0) < 1) setTimeout(() => mode === 'live' && G.n === 3 && tip(touch ? 'Being chased? Tap the stone button, then a spot behind it.' : 'Being chased? Press E to throw a stone at your pointer, behind it.', 5000), 3400);
   go();
 }
@@ -121,7 +121,6 @@ function ending(dt) {
 const onward = () => begin(G.n + 1, { voice: G.voice, stones: G.stones });
 const higher = (a, b) => !b || a.level > b.level || (a.level === b.level && a.points > b.points);
 function finish() {
-  letGo();
   cancelAnimationFrame(raf); mode = 'over'; paint(1); // the maze stays in view behind the card
   const run = { level: G.n, points }, fresh = !practice && higher(run, best); if (!practice) store.set('runs', store.get('runs', 0) + 1);
   if (fresh) store.set('best', (best = run));
@@ -145,7 +144,6 @@ function input() {
   let mx = 0, my = 0;
   for (const k of keys) if (WAYS[k]) { mx += WAYS[k][0]; my += WAYS[k][1]; }
   if (mx || my) { const q = Math.hypot(mx, my); return { mx: mx / q, my: my / q, run: keys.has('ShiftLeft') || keys.has('ShiftRight') }; }
-  if (pad) { const q = Math.hypot(pad.x, pad.y); return q > 9 ? { mx: pad.x / q, my: pad.y / q, run: q > EDGE } : {}; }
   if (finger?.walking) { const dx = finger.x - finger.ox, dy = finger.y - finger.oy, q = Math.hypot(dx, dy); if (q > 5) return { mx: dx / q, my: dy / q, run: q > RUN }; }
   return {};
 }
@@ -160,7 +158,7 @@ $('stage').addEventListener('pointerdown', (e) => {
   if (e.target.closest('button')) return;
   if (mode === 'home') { const r = $('stage').getBoundingClientRect(); if (title) { title.f.emit(0, (e.clientX - r.left) / title.sx, (e.clientY - r.top) / title.sx, 3, 2.8); title.wait = 3.2; Sound.at('clap', 0, 0); } return; }
   if (e.pointerType === 'mouse') { if (!e.button) tapped(e); return; }
-  e.preventDefault(); setTouch(true);
+  e.preventDefault(); touch = true;
   if (finger) return tapped(e); // a second finger claps while you walk
   finger = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, t: performance.now(), walking: false };
   try { $('stage').setPointerCapture(e.pointerId); } catch {}
@@ -178,20 +176,6 @@ $('stage').addEventListener('touchmove', (e) => mode !== 'home' && e.preventDefa
 $('stone').addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'live') arm(!aiming); });
 $('stone').onclick = () => $('stone').blur();
 
-/* The walking pad: hold it and lean the way you want to go. Past its edge you run. */
-let pad = null; const EDGE = 74;
-function lean(e) {
-  const r = $('pad').getBoundingClientRect(); pad = { id: pad?.id ?? e.pointerId, x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
-  const q = Math.hypot(pad.x, pad.y) || 1, k = Math.min(1, 38 / q); $('knob').style.transform = `translate(${pad.x * k}px,${pad.y * k}px)`; $('pad').classList.toggle('run', q > EDGE); $('pad').classList.add('held');
-}
-function letGo() { pad = null; $('knob').style.transform = ''; $('pad').classList.remove('run', 'held'); }
-$('pad').addEventListener('pointerdown', (e) => { e.preventDefault(); if (pad || mode === 'home') return; try { $('pad').setPointerCapture(e.pointerId); } catch {} lean(e); });
-$('pad').addEventListener('pointermove', (e) => { if (pad && e.pointerId === pad.id) lean(e); });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pad').addEventListener(t, (e) => { if (pad && e.pointerId === pad.id) letGo(); });
-$('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-const setTouch = (v) => { touch = v; document.body.classList.toggle('touch', v); };
-setTouch(touch);
-
 /* ---------- cards ---------- */
 let mustWait = 0, onClose = null;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -204,7 +188,7 @@ function shut() { $('over').hidden = true; $('over').innerHTML = ''; onClose = n
 const on = (id, fn) => ($(id).onclick = () => performance.now() > mustWait && fn());
 function pause() {
   if (mode !== 'live') return;
-  mode = 'paused'; keys.clear(); finger = null; letGo(); Sound.hum(false); arm(false);
+  mode = 'paused'; keys.clear(); finger = null; Sound.hum(false); arm(false);
   open(`<h2>Paused</h2><p>Level ${G.n}, ${many(points, 'point')}</p><button id="ok" class="main">Keep going</button><button id="again">Start over</button><button id="start">Start screen</button>${ALL_GAMES}`, resume);
   on('ok', resume); on('again', again); on('start', toStart);
 }
@@ -246,7 +230,7 @@ function showHelp(close, label = 'Got it') {
   const it = (x, y) => `<g stroke="#ff4a26" stroke-width="2.500" fill="none" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const n = (i + 0.5) * 0.785; return `<path d="M${x} ${y}L${(x + 19 * Math.cos(n)).toFixed(1)} ${(y + 19 * Math.sin(n)).toFixed(1)}"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="9" fill="#3a0905"/><circle cx="${x}" cy="${y}" r="3.500"/></g>`;
   const stonePic = `<svg viewBox="0 0 300 92" role="img" aria-label="You run one way. The stone lands on the far side of the creature, and it turns back for it."><path d="M4 14h292M4 66h292" stroke="#f4efe6" stroke-width="4" stroke-linecap="round"/>${me(62, 40)}<path d="M44 40H20m7-6-7 6 7 6" stroke="#58b7ee" stroke-width="3" fill="none" stroke-linecap="round"/>${it(146, 40)}<path d="M176 40h32m-7-6 7 6-7 6" stroke="#ff4a26" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="246" cy="40" rx="7" ry="5.500" fill="#cfc8ba"/><circle cx="246" cy="40" r="14" stroke="#ffc83d" stroke-width="2.500" fill="none"/>${words(62, 86, 'You')}${words(146, 86, 'It', '#ff7a5c')}${words(246, 86, 'Stone', '#ffc83d')}</svg>`;
   open(`<h2>How to play</h2><div class="how"><p><b>The goal</b>Find the gold stairs in the dark, level after level. A level is worth 1,000 points, less 100 for each clap. The leaderboard goes by level, then points.</p>
-    <p><b>Controls</b>${touch ? 'Tap the maze to clap. Hold the round pad and lean your thumb to walk. Push past its edge to run.' : 'Press Space or click to clap. Walk with the arrow keys or WASD, and hold Shift to run.'} A clap lights the walls for a moment.</p>
+    <p><b>Controls</b>${touch ? 'Tap the maze to clap. To walk, drag your thumb anywhere on the maze and keep holding it. Drag further to run.' : 'Press Space or click to clap. Walk with the arrow keys or WASD, and hold Shift to run.'} A clap lights the walls for a moment.</p>
     <p><b>Clap, then move away</b>From level 2, something blind goes to every noise it hears. Walking is silent. Running and splashing in water are not. Its red ripples show you where it is, and light the walls for free.</p>
     <p><b>Stones are decoys</b>A stone doesn’t hurt it. It makes a noise somewhere else, so the creature goes there instead of to you.</p>${stonePic}
     <p>Walk over a stone to pick it up. ${touch ? 'Tap Throw stone, then tap the far side of the creature.' : 'Point at the far side of the creature and press E.'} Never throw it ahead of you, or the creature comes through you. You get up to 7 seconds. A clap or a splash brings it back.</p>
@@ -269,7 +253,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.code === 'KeyP') return pause();
     if (e.key === ' ') { e.preventDefault(); if (!e.repeat) { arm(false); clap(G); } return; }
     if (e.code === 'KeyE' && !e.repeat) { const p = mouse ? spot(mouse) : { x: G.x + Math.cos(G.face) * 6, y: G.y + Math.sin(G.face) * 6 }; throwStone(G, p.x, p.y); return arm(false); }
-    if (WAYS[e.code] || e.code.startsWith('Shift')) { e.preventDefault(); setTouch(false); keys.add(e.code); }
+    if (WAYS[e.code] || e.code.startsWith('Shift')) { e.preventDefault(); touch = false; keys.add(e.code); }
   } else if (mode === 'done' && hit && !e.repeat) { e.preventDefault(); tapped(e); }
   else if (mode === 'home' && hit && !e.repeat) { e.preventDefault(); start(); }
   else if (mode === 'done' && WAYS[e.code]) e.preventDefault();
