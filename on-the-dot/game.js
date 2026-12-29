@@ -238,10 +238,10 @@ async function showBoard(backTo, mine) {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Press Start and the clock counts down from 5 to 15 seconds. Press Stop as close to 0.00 as you can. While it runs you can tap anywhere or press Space.</p>
-     <p>Land inside the green zone and you go up a level. The zone gets smaller every time.</p>
-     <p>From level 2 the numbers fade away before zero, and sooner each level, so keep counting in your head.</p>
-     <p>One miss ends the run. Your score is the level you were on.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Stop the clock as close to 0.00 as you can. Land in the green zone and you go up a level. One miss ends the run.</p>
+     <p><b>Controls</b>Press Start to begin the countdown, then Stop. While it runs you can also tap anywhere or press Space.</p>
+     <p><b>Keep counting</b>From level 2 the numbers fade away before zero, and sooner each level. Catch the beat while you can see them, and keep counting in your head.</p>
+     <p><b>It gets harder</b>The green zone shrinks as you climb. The bar shows how early or late you were.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

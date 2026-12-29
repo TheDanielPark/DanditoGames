@@ -306,8 +306,11 @@ const on = (id, fn) => ($(id).onclick = () => performance.now() > mustWait && fn
 function pause() {
   if (mode !== 'live') return;
   mode = 'paused'; keys.clear(); finger = aim = null; Sound.music(false);
-  draw(0);
-  open(`<h2>Paused</h2><p class="num">${clock(G.t)}</p><button id="ok" class="main">Keep going</button><button id="again">Start over</button><button id="start">Start screen</button>${ALL_GAMES}`, resume);
+  draw(0); paused();
+}
+function paused() {
+  open(`<h2>Paused</h2><p class="num">${clock(G.t)}</p><button id="ok" class="main">Keep going</button><button id="how">How to play</button><button id="again">Start over</button><button id="start">Start screen</button>${ALL_GAMES}`, resume);
+  on('how', () => showHelp(paused));
   on('ok', resume); on('again', again); on('start', toStart);
 }
 /* A short count, so nobody comes back to an arrow in the face */
@@ -361,12 +364,11 @@ async function showBoard(backTo, mine) {
   } catch { if (list.isConnected) msg.textContent = 'Couldn’t load the times. Try again in a minute.'; }
 }
 function showHelp(close) {
-  open(`<h2>How to play</h2><div class="how"><p>Stay alive. The longer you last, the more arrows come and the faster they fly.</p>
-    <p>On a phone, drag anywhere to move. On a computer, move the mouse, or use the arrow keys or WASD. Hold Shift for small steps.</p>
-    <p>The slash bar fills up in ${TUNE.charge} seconds, and takes ${TUNE.longer} seconds longer after every slash, so save it for when you need it. When it’s full, slash in a circle and cut down everything around you. On a phone, tap the bar or tap with a second finger. On a computer, press Space or click.</p>
-    <p>Only the red crest on your chest can be hit. Your straw hat takes the first hit for you. The second one ends the run.</p>
-    <p>Arrows show at the edge just before they fly. Red circles on the ground mark where arrows will land from above.</p>
-    <p>The leaderboard goes by time.</p></div><button id="ok" class="main">Got it</button>${ALL_GAMES}`, close);
+  open(`<h2>How to play</h2><div class="how"><p><b>The goal</b>Stay alive as long as you can. The longer you last, the more arrows come and the faster they fly. The leaderboard goes by time.</p>
+     <p><b>Controls</b>On a phone, drag anywhere to move. On a computer, move the mouse, or use the arrow keys or WASD. Hold Shift for small steps.</p>
+     <p><b>What can hit you</b>Only the red crest on your chest, so you can slip through tight gaps. Your straw hat takes the first hit. The second one ends the run.</p>
+     <p><b>Slash when you’re boxed in</b>A full bar lets you cut down everything around you. On a phone, tap the bar or tap with a second finger. On a computer, press Space or click. It takes ${TUNE.charge} seconds to fill, and ${TUNE.longer} longer after every slash, so save it.</p>
+     <p><b>Read the warnings</b>Arrows show at the edge just before they fly. Red circles mark where arrows will land from above.</p></div><button id="ok" class="main">Got it</button>${ALL_GAMES}`, close);
   on('ok', close);
 }
 

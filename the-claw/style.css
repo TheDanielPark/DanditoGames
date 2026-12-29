@@ -45,6 +45,7 @@ input{font:18px Fredoka,system-ui,sans-serif;width:100%;height:48px;padding:0 14
 .card li.me{background:var(--gold)}
 .card li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .how{text-align:left;display:grid;gap:10px}
+.how b{display:block;font-size:1.12em}
 .note{font-size:15px}
 /* short, wide screens such as a phone on its side: the controls move beside the glass */
 @media(max-height:520px) and (min-width:560px){

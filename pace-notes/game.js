@@ -323,7 +323,8 @@ function open(html, close, wide) { $('over').innerHTML = `<div class="card ${wid
 const isOpen = () => !$('over').hidden;
 function shut() { $('over').hidden = true; $('over').innerHTML = ''; onClose = null; layout(); }
 const on = (id, fn) => ($(id).onclick = () => performance.now() > mustWait && fn());
-function pause() { if (S.paused || (S.mode !== 'run' && S.mode !== 'count')) return; S.paused = true; drag = null; keys.l = keys.r = 0; sfx.engine(0, 0.05); open(`<h2>Paused</h2><p>${clock(S.t * 100)} so far. The clock is stopped.</p>${touch ? `<div class="row">${WAYS()}</div><p class="note" id="waynote" role="status"></p>` : ''}<div class="row"><button id="ok" class="main">Carry on</button><button id="quit">Start screen</button>${ALL_GAMES}</div>`, resume); on('ok', resume); on('quit', () => { S.paused = false; toStart(); }); }
+function pause() { if (S.paused || (S.mode !== 'run' && S.mode !== 'count')) return; S.paused = true; drag = null; keys.l = keys.r = 0; sfx.engine(0, 0.05); paused(); }
+function paused() { open(`<h2>Paused</h2><p>${clock(S.t * 100)} so far. The clock is stopped.</p>${touch ? `<div class="row">${WAYS()}</div><p class="note" id="waynote" role="status"></p>` : ''}<div class="row"><button id="ok" class="main">Carry on</button><button id="how">How to play</button><button id="quit">Start screen</button>${ALL_GAMES}</div>`, resume); on('ok', resume); on('how', () => showHelp(paused)); on('quit', () => { S.paused = false; toStart(); }); }
 async function resume() {
   if (way === 'tilt' && !(await tilt.start())) return noTilt();
   shut(); S.paused = false; last = 0; sfx.engine(0.75, 0.2); stir(); }
@@ -356,12 +357,12 @@ async function showBoard(back, mine) {
   } catch { if (list.isConnected) msg.textContent = 'Couldn’t load the times. Try again in a minute.'; }
 }
 function showHelp(close) {
-  open(`<h2>How to play</h2><div class="how"><p><b>Hold the wheel</b>${touch ? 'Slide your thumb left and right anywhere on the screen. Let go and the wheel comes back to the middle. Or pick Tilt and turn the phone like a wheel.' : 'Move the mouse left and right, or use the arrow keys or A and D. A gamepad stick works too.'}</p>
+  open(`<h2>How to play</h2><div class="how"><p><b>The goal</b>Stay on the road as long as you can. The car works the pedals and keeps getting faster. You only steer. The leaderboard counts how long you last.</p>
+    <p><b>Hold the wheel</b>${touch ? 'Slide your thumb left and right anywhere on the screen. Let go and the wheel comes back to the middle. Or pick Tilt and turn the phone like a wheel.' : 'Move the mouse left and right, or use the arrow keys or A and D. A gamepad stick works too.'}</p>
     <p><b>Listen to the calls</b>Your co-driver says which way and how tight. Six is nearly straight, one is very tight, and a hairpin turns right around.</p>
     <p><b>Turn that much</b>The bar under the call shows how far to turn the wheel for each number. Red is what this corner needs.</p>
-    <p><b>Stay on the gravel</b>The car works the pedals and keeps getting faster. Grass wrecks it bit by bit. The trees end the run.</p>
-    <p><b>Tightens, into, long</b>The corner gets sharper partway, the next one follows at once, or it goes on for a while.</p>
-    <p><b>Last as long as you can</b>The leaderboard counts how long you keep driving.</p></div><div class="row"><button id="ok" class="main">Got it</button>${ALL_GAMES}</div>`, close, true);
+    <p><b>Stay on the gravel</b>Grass wrecks the car bit by bit. The trees end the run.</p>
+    <p><b>Tightens, into, long</b>The corner gets sharper partway, the next one follows at once, or it goes on for a while.</p></div><div class="row"><button id="ok" class="main">Got it</button>${ALL_GAMES}</div>`, close, true);
   on('ok', close);
 }
 

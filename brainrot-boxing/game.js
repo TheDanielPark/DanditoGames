@@ -443,13 +443,12 @@ async function showBoard(backTo, mine) {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Hammer Punch to empty your rival’s bar before the bell. When the red ! shows, a punch is coming: hit Dodge. You can’t punch while dodging.</p>
-     <p>After a dodge your rival is wide open for a moment, and punches count double.</p>
-     <p>You have three hearts for the whole run, and they never come back. Lose all three and you’re out.</p>
-     <p>When both gloves go up, that’s a guard. Stop punching: your punches bounce off, your streak ends, and the third one brings a counter.</p>
-     <p>Rivals get quicker every level. Later ones wait before they swing, throw a few in a row, or fake it. No !, no punch.</p>
-     <p>A punch is 10 points. Every 20 in a row without being hit raises the streak, up to ×5. Dodges, time left and an untouched win add more. The leaderboard ranks the highest level first, then points.</p>
-     <p>On a computer: click or J to punch, right-click or F to dodge. The right and left arrow keys work too.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Knock out as many rivals as you can. Empty their bar before the 30-second bell and you move up a level. You have three hearts for the whole run, and they never come back.</p>
+     <p><b>Controls</b>Tap Punch as fast as you can. When the red ! shows, hit Dodge. On a computer, click or J punches and right-click or F dodges. The right and left arrow keys work too.</p>
+     <p><b>Hit back after a dodge</b>Your rival is wide open for a moment, and punches count double. That’s how you beat the clock.</p>
+     <p><b>Stop when both gloves go up</b>That’s a guard. Your punches bounce off, your streak ends, and the third one brings a counter.</p>
+     <p><b>Don’t dodge early</b>Later rivals wait, fake or throw a few in a row. No !, no punch.</p>
+     <p><b>Points</b>A punch is 10. Every 20 in a row without being hit raises the streak, up to ×5. Dodges, time left and an untouched win add more. The leaderboard goes by level, then points.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

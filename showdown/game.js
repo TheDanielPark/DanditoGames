@@ -333,11 +333,11 @@ async function showBoard(backTo, mine) {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Face your rival and wait. When DRAW!! comes up in the middle of the screen, tap, click or press Space to shoot before they do.</p>
-     <p>Every rival is faster than the last, and every duel draws a bigger crowd.</p>
-     <p>From level ${TRICKS.from}, things happen in town to make you jump. Hold your fire. Only DRAW!! counts.</p>
-     <p>Draw before the word and you get one warning. The second time, you lose.</p>
-     <p>One lost duel ends the run. The leaderboard goes by level. Points break ties, and faster shots earn more: 1,000 less your time in thousandths of a second.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Outdraw as many rivals as you can. Each one is faster than the last, and one lost duel ends the run.</p>
+     <p><b>Controls</b>Wait for DRAW!! in the middle of the screen, then tap, click or press Space.</p>
+     <p><b>Don’t guess</b>Draw before the word and you get one warning. The second time, you lose.</p>
+     <p><b>Watch the middle</b>From level ${TRICKS.from}, things happen in town to make you jump. Hold your fire. Only DRAW!! counts.</p>
+     <p><b>Points</b>Faster shots earn more: 1,000 less your time in thousandths of a second. The leaderboard goes by level, and points break ties.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

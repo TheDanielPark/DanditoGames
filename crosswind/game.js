@@ -369,13 +369,11 @@ async function showBoard(backTo, mine) {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Hold your finger, the left mouse button or Space to draw the bow. Drag or move the mouse to steady the crosshair, then let go to shoot.</p>
-     <p>The blue dial shows which way the wind blows. It pushes your crosshair and bends the arrow in flight, so aim upwind of the gold. Stronger wind and longer shots bend it more.</p>
-     <p>After each shot, a dashed ring shows where you aimed.</p>
-     <p>Hit the gold bullseye to go up a level. The target moves back, the wind changes and you get less time.</p>
-     <p>Every arrow outside the gold costs one of your 3, but still scores 2 to 8 points. A bullseye is 10. Dead centre is 15 and wins an arrow back.</p>
-     <p>The leaderboard ranks the highest level first, then the most points. Each name can hold up to 5 places.</p>
-     <p>If time runs out while you’re aiming, the arrow fires by itself.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Hit the gold bullseye to go up a level. Every level moves the target back, changes the wind and gives you less time.</p>
+     <p><b>Controls</b>Hold your finger, the left mouse button or Space to draw the bow. Drag or move the mouse to steady the crosshair, then let go to shoot. If time runs out, the arrow fires by itself.</p>
+     <p><b>Aim into the wind</b>The blue dial points where the wind blows, and the arrow bends that way in flight. If it points right, aim left of the gold. Stronger wind and longer shots need more.</p>
+     <p><b>Learn from a miss</b>A dashed ring shows where you aimed. See where the arrow landed next to it, and shift your aim by that much.</p>
+     <p><b>Arrows and points</b>Every arrow outside the gold costs one of your 3, but still scores 2 to 8. A bullseye is 10. Dead centre is 15 and wins an arrow back. The leaderboard goes by level, then points.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

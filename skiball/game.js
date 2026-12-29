@@ -153,8 +153,17 @@ function menu() {
   card(`<h1>Skiball</h1><div class="pic">${Art.GULL}</div><p>${touch ? 'Swipe up with your finger' : 'Hold the mouse button, flick up and let go'} to roll the ball. Faster goes farther.</p>
 <div class="rows"><div><span>Pass level 1<small>Nine balls, 10 to 100 points each</small></span><b>Over 100</b></div><div><span>Then keep climbing<small>Higher goals, new ramps, moving holes</small></span><b>Up to 800</b></div></div>
 <p>Miss a goal and the run is over. Top scores rank by level, then by total points.</p>
-<button class="go">Play</button><button class="alt" id="top">Top scores</button>${ALL_GAMES}`, start);
-  $('top').onclick = () => scores();
+<button class="go">Play</button><div class="pair"><button class="alt" id="how">How to play</button><button class="alt" id="top">Top scores</button></div>${ALL_GAMES}`, start);
+  $('how').onclick = () => showHelp(menu); $('top').onclick = () => scores();
+}
+/* How to play: from the ? button, the start card and the pause card. Closing it goes back to where it was opened */
+function showHelp(back) {
+  card(`<h2>How to play</h2><div class="how"><p><b>The goal</b>Score more than the goal at the top with your nine balls to pass the level. Miss it and the run is over.</p>
+     <p><b>Controls</b>${touch ? 'Swipe up with your finger' : 'Hold the mouse button, flick up and let go'} to roll. Faster goes farther, and the angle of your swipe steers it. A ball that rolls back to you is yours to throw again.</p>
+     <p><b>Find your speed</b>The Power bar on the side shows how hard your last ball was thrown. The gold band is how hard the best hole needs.</p>
+     <p><b>Go for gold</b>The gold hole is the one to aim for. On the first levels the two small corner holes pay 100, but they’re easy to miss.</p>
+     <p><b>Every level changes</b>Goals go up, ramps throw farther or shorter, holes slide and a crab gets in the way. Read the tip as each level starts.</p>
+     <p><b>Leaderboard</b>It goes by level, then by total points.</p></div><button class="go">Got it</button>`, back);
 }
 function results() {
   mode = 'over'; banner(''); hint(''); root.classList.add('idle');
@@ -192,9 +201,11 @@ async function scores(mine) {
   } catch (err) { console.warn('Top scores:', err); if (note.isConnected) note.textContent = 'The top scores aren’t answering right now. Try again in a minute.'; }
 }
 function pause() {
-  if (paused || !['intro', 'aim', 'roll', 'wait'].includes(mode)) return; paused = true; swipe = null;
-  card('<h2>Paused</h2><p>Your balls are waiting.</p><button class="go">Keep playing</button><button class="alt" id="again">Start over</button>' + ALL_GAMES, () => { paused = false; closeCard(); run(); });
-  $('again').onclick = start;
+  if (paused || !['intro', 'aim', 'roll', 'wait'].includes(mode)) return; paused = true; swipe = null; pauseCard();
+}
+function pauseCard() {
+  card('<h2>Paused</h2><p>Your balls are waiting.</p><button class="go">Keep playing</button><div class="pair"><button class="alt" id="how">How to play</button><button class="alt" id="again">Start over</button></div>' + ALL_GAMES, () => { paused = false; closeCard(); run(); });
+  $('how').onclick = () => showHelp(pauseCard); $('again').onclick = start;
 }
 
 /* ---------- controls ---------- */
@@ -204,6 +215,7 @@ addEventListener('keydown', e => {
   if (e.code != 'Space' && e.key != 'Enter' || document.activeElement?.matches('button:focus-visible') || !mainAction) return;
   e.preventDefault(); if (!e.repeat) act();
 });
+$('help').onclick = () => { $('help').blur(); pause(); if (paused) showHelp(pauseCard); };
 $('pause').onclick = () => { $('pause').blur(); pause(); };
 const drawMute = () => { $('waves').setAttribute('d', Sound.muted ? 'M14 6l6 8M20 6l-6 8' : 'M14 6q3 4 0 8M17 3q6 7 0 14'); $('mute').setAttribute('aria-label', Sound.muted ? 'Turn sound on' : 'Turn sound off'); };
 $('mute').onclick = () => { Sound.muted = !Sound.muted; store.set('muted', Sound.muted ? 1 : 0); drawMute(); $('mute').blur(); };

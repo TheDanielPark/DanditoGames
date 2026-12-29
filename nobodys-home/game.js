@@ -221,11 +221,10 @@ async function showBoard(backTo, mine) {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Walk the dark halls and pick a way at every fork. Each turn you survive is one more level.</p>
-     <p>Somewhere in here is a ghost. The deeper you go, the more likely she is to be waiting around the corner.</p>
-     <p>Run out at any fork and you keep every level. If she catches you, your levels are cut in half, rounded down.</p>
-     <p>The leaderboard goes by level. Items you pick up are worth points, and points break ties. You keep them either way.</p>
-     <p>Hold down anywhere to walk faster. On a keyboard, use the arrow keys to turn, the down arrow to run out and Space to hurry.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Get as deep into the house as you dare, then get out. Each turn you survive is one more level.</p>
+     <p><b>Controls</b>Tap a way at every fork, or run out. Hold down anywhere to walk faster. On a keyboard, the arrow keys turn, the down arrow runs out and Space hurries.</p>
+     <p><b>Know when to run</b>A ghost is somewhere in here, and the deeper you go, the more likely she is waiting around the corner. Run out and you keep every level. If she catches you, your levels are cut in half.</p>
+     <p><b>Treasure</b>Items are worth points, and you keep them either way. The leaderboard goes by level, and points break ties.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

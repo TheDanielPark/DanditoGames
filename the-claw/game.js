@@ -559,10 +559,10 @@ function resume() {
 }
 function showHelp(close) {
   open(
-    `<h2>How to play</h2><div class="how"><p>Orbs roll past under the claw. Tap Drop, tap the glass or press Space, and the claw falls straight down. The belt keeps moving while it falls, so drop a little before the orb gets there.</p>
-     <p>Grab an orb and you go up a level. The closer it is to the middle, the better. If the claw only gets an edge, it slips out.</p>
-     <p>One miss and it’s game over. Your score is the level you were on.</p>
-     <p>Each level moves the orbs in a trickier way. Drop before the bar at the top runs out, or the claw drops by itself.</p></div>
+    `<h2>How to play</h2><div class="how"><p><b>The goal</b>Grab one orb to go up a level. One miss and it’s game over. Your score is the level you were on.</p>
+     <p><b>Controls</b>Tap Drop, tap the glass or press Space, and the claw falls straight down.</p>
+     <p><b>Drop early</b>The orbs keep rolling while the claw falls, so let go a little before one gets there. If you only get an edge, it slips out.</p>
+     <p><b>Watch the belt first</b>Each level moves the orbs in a trickier way. Take a moment to see how, but drop before the bar at the top runs out, or the claw drops by itself.</p></div>
      <button id="ok" class="main">Got it</button>${ALL_GAMES}`,
     close,
   );

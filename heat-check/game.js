@@ -251,8 +251,17 @@ function menu() {
 <div class="zones"><span>Green<br>goes in</span><span>Yellow<br>might</span><span>Red<br>misses</span></div>
 <div class="rows">${SPOTS.map(s => `<div><span>${s.name}<small>${s.bonus ? `Bonus at ${OPENS} points` : s.secs + ' seconds' + (s.hyper ? ', hyper round' : '')}</small></span><b>${s.pts} points</b></div>`).join('')}</div>
 <p>Every 3 in a row: 1 extra point</p>
-<button class="go">Play</button><button class="alt" id="top">Top scores</button>${ALL_GAMES}`, start);
-  $('top').onclick = () => scores();
+<button class="go">Play</button><div class="pair"><button class="alt" id="how">How to play</button><button class="alt" id="top">Top scores</button></div>${ALL_GAMES}`, start);
+  $('how').onclick = () => showHelp(menu); $('top').onclick = () => scores();
+}
+/* How to play: from the ? button, the start card and the pause card. Closing it goes back to where it was opened */
+function showHelp(back) {
+  card(`<h2>How to play</h2><div class="how"><p><b>The goal</b>Score as many points as you can before the clock runs out. You shoot from farther away as you go, and farther shots are worth more.</p>
+     <p><b>Controls</b>${touch ? 'Tap anywhere' : 'Click or press Space'} to shoot. A marker runs around the small ring by the hoop, and where it is when you shoot decides the shot.</p>
+     <p><b>Green, yellow, red</b>Green always goes in. Yellow goes in some of the time, less from farther out. Red always misses.</p>
+     <p><b>Keep a streak</b>Every 3 makes in a row are worth 1 extra point.</p>
+     <p><b>Don’t wait too long</b>The marker keeps going around, so if you miss the green, take the next pass. More good shots beat a few perfect ones.</p>
+     <p><b>Full court</b>Reach ${OPENS} points in the first three spots and you get a bonus round. Only green goes in there.</p></div><button class="go">Got it</button>`, back);
 }
 function results() {
   mode = 'over'; banner(''); root.classList.add('idle'); const record = !practice && score > best, wide = spot == FULL; if (record) { best = score; store.set('best', best); }
@@ -287,9 +296,11 @@ async function scores(mine) {
   } catch (err) { console.warn('Top scores:', err); if (note.isConnected) note.textContent = 'The top scores aren’t answering right now. Try again in a minute.'; }
 }
 function pause() {
-  if (paused || !['count', 'play', 'settle', 'step', 'end'].includes(mode)) return; paused = true;
-  card('<h2>Paused</h2><p>The clock is stopped.</p><button class="go">Keep playing</button><button class="alt" id="again">Start over</button>' + ALL_GAMES, () => { paused = false; closeCard(); run(); });
-  $('again').onclick = () => { paused = false; start(); };
+  if (paused || !['count', 'play', 'settle', 'step', 'end'].includes(mode)) return; paused = true; pauseCard();
+}
+function pauseCard() {
+  card('<h2>Paused</h2><p>The clock is stopped.</p><button class="go">Keep playing</button><div class="pair"><button class="alt" id="how">How to play</button><button class="alt" id="again">Start over</button></div>' + ALL_GAMES, () => { paused = false; closeCard(); run(); });
+  $('how').onclick = () => showHelp(pauseCard); $('again').onclick = () => { paused = false; start(); };
 }
 
 /* ---------- controls ---------- */
@@ -301,6 +312,7 @@ addEventListener('keydown', e => {
   if (document.activeElement?.matches('button:focus-visible')) return;
   e.preventDefault(); if (e.repeat) return; mainAction ? act() : shoot();
 });
+$('help').onclick = () => { $('help').blur(); pause(); if (paused) showHelp(pauseCard); };
 $('pause').onclick = () => { $('pause').blur(); pause(); };
 const drawMute = () => { $('waves').setAttribute('d', muted ? 'M14 6l6 8M20 6l-6 8' : 'M14 6q3 4 0 8M17 3q6 7 0 14'); $('mute').setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); };
 $('mute').onclick = () => { muted = !muted; store.set('muted', muted ? 1 : 0); drawMute(); $('mute').blur(); };

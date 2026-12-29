@@ -109,3 +109,10 @@ svg{display:block;overflow:visible}
 @media(max-height:600px){#card h1+.pic{display:none}}
 
 #card .pair{display:flex;justify-content:center;gap:8px}
+
+
+/* how to play */
+.tail{display:flex;gap:8px}
+#help{font-size:22px;line-height:1}
+.how{text-align:left;display:grid;gap:9px;font-size:16px;text-wrap:pretty}
+.how b{display:block;font-size:1.12em}

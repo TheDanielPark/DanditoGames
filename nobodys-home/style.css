@@ -79,6 +79,7 @@ input::placeholder{color:#6d5f49}
 .card li.me small{color:inherit}
 .card li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .how{text-align:left;display:grid;gap:11px;line-height:1.28}
+.how b{display:block;font-size:1.12em}
 .how p{text-wrap:pretty}
 #over .all{border-width:1px!important;border-radius:3px!important;font-weight:400!important;font-size:21px!important;width:100%}
 

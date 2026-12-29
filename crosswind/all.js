@@ -46,3 +46,34 @@ if (ALL_GAMES) {
     for (const ms of [0, 300, 800]) setTimeout(settle, ms);
   });
 }
+
+/* The first time a game is opened, a small bubble points at the ? button. It goes away for good with the first press */
+{
+  const help = document.querySelector('header nav #help'), key = 'howto-' + location.pathname.split('/').filter((p) => p && !p.includes('.')).pop();
+  let seen = true;
+  try { seen = !!localStorage.getItem(key); } catch {}
+  if (help && !seen) {
+    const tip = Object.assign(document.createElement('button'), { id: 'newhere', textContent: 'New here? How to play' });
+    const free = () => help.offsetWidth && document.getElementById('over').hidden && !document.getElementById('warn')?.offsetWidth && !document.getElementById('load')?.offsetWidth && document.getElementById('turn')?.hidden !== false;
+    const place = () => { const r = help.getBoundingClientRect(); tip.style.top = r.bottom + 10 + 'px'; tip.style.right = innerWidth - r.right + 'px'; };
+    const done = (e) => {
+      if (!e.isTrusted && e.type !== 'click') return;
+      tip.remove(); removeEventListener('resize', place);
+      for (const type of ['pointerdown', 'keydown']) removeEventListener(type, away, true);
+      try { localStorage.setItem(key, 1); } catch {}
+    };
+    const away = (e) => e.target !== tip && done(e);
+    const wait = setInterval(() => {
+      if (!free()) return;
+      clearInterval(wait);
+      document.head.append(Object.assign(document.createElement('style'), { textContent: `
+        #newhere{position:fixed;z-index:4;width:auto;min-width:0;min-height:44px;height:auto;margin:0;padding:8px 16px;border:0;border-radius:14px;background:#ffd23c;color:#1d1230;font-weight:700;font-size:17px;line-height:1.2;box-shadow:0 0 0 3px #1d1230;cursor:pointer;animation:newhere .4s ease-out}
+        #newhere::before{content:"";position:absolute;right:15px;bottom:100%;border:8px solid transparent;border-bottom-color:#1d1230;border-top:0}
+        @keyframes newhere{from{opacity:0;transform:translateY(-8px)}}` }));
+      document.body.append(tip); place(); addEventListener('resize', place);
+      for (const type of ['pointerdown', 'keydown']) addEventListener(type, away, true);
+      for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'touchend']) tip.addEventListener(type, (e) => e.stopPropagation());
+      tip.onclick = (e) => { e.stopPropagation(); done(e); help.click(); };
+    }, 400);
+  }
+}
