@@ -36,6 +36,7 @@ function enter({ code, role, id = newId(), peer = null, state = {} }) {
   link.onchange = sync;
   $('note').textContent = ''; $('shown').textContent = code;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  write(sessionStorage, KEY, { code, role, id, peer, state: safe, at: Date.now() }); // a reload right away still comes back as the same player
   if (link.get('hold-' + role)) link.set('hold-' + role, 0);
   awake(); sync(link); run();
 }
