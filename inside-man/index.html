@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Not released yet: no other page links to it, and search engines are asked to leave it out -->
+<meta name="robots" content="noindex,nofollow">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Inside Man</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Rob a museum together on two phones. One walks through the dark, the other sees the lasers. Talk.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=e221c471">
+</head>
+<body data-screen="home">
+<header>
+  <div id="hud"><b id="level"></b><span id="points"></span></div>
+  <div id="mid"><b id="clock"></b><span id="lives" role="img"></span></div>
+  <nav>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+
+<main id="home">
+  <div id="poster">
+    <svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path fill="#1b1f5e" d="M-400-300h1200v700H-400Z"/>
+      <path fill="#ffc62e" d="M92 262L-60-300H800V210Z"/>
+      <path stroke="#ff1f3d" stroke-width="7" d="M-400 318L800 236M-400 196L800 300"/>
+      <path fill="#07081a" d="M-400 300h1200v300H-400Z"/>
+      <path fill="#07081a" d="M44 304q-4-52 22-64-9-9-7-24 3-19 23-18 19 2 20 20 1 14-8 22 9 5 13 14l22-10 6 11-34 20q-6 1-9-4l2 33Z"/>
+      <path fill="#fff" d="M80 213h9v5h-9ZM94 213h7v5h-7Z"/>
+      <path fill="#07081a" d="M121 240l20-10 7 15-20 9Z"/>
+    </svg>
+    <h1>Inside<br>Man</h1>
+  </div>
+  <div id="start">
+    <p>Rob a museum together on two phones. One of you walks through the dark. The other sees the lasers.</p>
+    <button id="host" class="main">Start and get a code</button>
+    <form id="join"><label for="code">Got a code?</label><div><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="4 letters"><button>Join</button></div></form>
+    <button id="resume" hidden></button>
+    <p id="note" role="alert"></p>
+  </div>
+</main>
+
+<main id="invite">
+  <p class="hosting">Your code</p>
+  <b id="shown"></b>
+  <p id="state" role="status"></p>
+  <p class="hosting">Read it out to your partner, or send a link that joins by itself.</p>
+  <button id="share" class="main hosting">Send invite link</button>
+  <button id="leave">Cancel</button>
+</main>
+
+<main id="play">
+  <div id="stage">
+    <canvas id="floor" aria-hidden="true"></canvas>
+    <div id="count" aria-hidden="true"></div>
+    <div id="banner" aria-live="polite"><b></b><span></span></div>
+    <div id="wait" hidden><p id="waitword" role="status"></p><button id="waitleave">Leave this game</button></div>
+  </div>
+  <footer>
+    <div id="feeds" hidden><button>Feed A</button><button>Feed B</button></div>
+    <p id="line"></p>
+    <div id="signs" hidden></div>
+    <div id="pad" hidden></div>
+  </footer>
+</main>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="engine.js?v=c8f11d12"></script>
+<script src="art.js?v=6b307794"></script>
+<script src="view.js?v=9f02eb94"></script>
+<script src="sound.js?v=14df39c9"></script>
+<script src="online.js?v=221603a8"></script>
+<script src="link.js?v=02e70de3"></script>
+<script src="leaderboard.js?v=c40fba9c"></script>
+<script src="all.js?v=3303c974"></script>
+<script src="board.js?v=88794826"></script>
+<script src="game.js?v=d2d0438d"></script>
+</body>
+</html>
