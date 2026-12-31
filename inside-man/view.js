@@ -115,8 +115,8 @@ function drawDark(room, T, { spot, walking, got, now, heat, shield }) {
   for (const l of room.lasers) { const pts = l.edges.flatMap((e) => { const q = edgeLine(room, e); return [[q[0], q[1]], [q[2], q[3]]]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [a, b] of [pts[0], pts[pts.length - 1]]) if (clear(a, b)) { cx.fillStyle = '#1b1f2e'; cx.beginPath(); cx.arc(a, b, .15, 0, TAU); cx.fill(); cx.fillStyle = '#ff6b7f'; cx.beginPath(); cx.arc(a, b, .07, 0, TAU); cx.fill(); } }
   for (const c of room.cams) if (clear(c.x, c.y)) camera(cx, c.x, c.y, camAim(c, T), '#2a2d44');
   // fades to black
-  const g = cx.createRadialGradient(x, y, .5, x, y, LIGHT); g.addColorStop(0, 'rgba(7,8,26,0)'); g.addColorStop(.55, 'rgba(7,8,26,.18)'); g.addColorStop(1, 'rgba(7,8,26,.97)');
-  cx.fillStyle = g; cx.fillRect(x - LIGHT - .3, y - LIGHT - .3, LIGHT * 2 + .6, LIGHT * 2 + .6);
+  const g = cx.createRadialGradient(x, y, .5, x, y, LIGHT); g.addColorStop(0, 'rgba(7,8,26,0)'); g.addColorStop(.55, 'rgba(7,8,26,.18)'); g.addColorStop(1, 'rgb(7,8,26)');
+  cx.fillStyle = g; cx.fillRect(x - LIGHT - 1.5, y - LIGHT - 1.5, LIGHT * 2 + 3, LIGHT * 2 + 3);
   if (!shield || Math.floor(now / 160) % 2 || still) person(cx, PICS.thief, x, y - .06, .86, walking, now);
   if (heat > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.strokeStyle = `rgba(255,31,61,${Math.min(1, heat)})`; cx.lineWidth = 26; cx.strokeRect(0, 0, vw, vh); word(cx, '!', vw / 2, vh / 2 - scale * .85, scale * .7, RED); }
 }

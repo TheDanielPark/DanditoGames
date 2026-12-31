@@ -122,6 +122,7 @@ function clear() {
 function wish() { // the ways to go, the most wanted first
   if (keys.length) return [keys[keys.length - 1]];
   const p = held || tap; if (!p) return [];
+  if (p.way !== undefined) return [p.way];
   const dx = p.x - vw / 2, dy = p.y - vh / 2, big = Math.max(Math.abs(dx), Math.abs(dy)), small = Math.min(Math.abs(dx), Math.abs(dy));
   if (big < scale * .4) return [];
   const h = dx > 0 ? 0 : 2, v = dy > 0 ? 1 : 3, [a, b] = Math.abs(dx) > Math.abs(dy) ? [h, v] : [v, h];
@@ -137,7 +138,7 @@ function stepOn(dt, T, now, g) {
     else if (pad) { pad = null; show(g); }
     if (me.cell === room.exit) { if (g.got) return clear(); banner('The way out', 'You need the loot first'); }
   }
-  if (now < g.at + 1800 && CAUGHT.includes(g.why)) return;
+  if (now < g.at + 1800 && CAUGHT.includes(g.why)) { tap = null; return; }
   const ways = wish(); tap = null;
   for (const i of ways) {
     const b = near(room, me.cell, i);
@@ -171,7 +172,8 @@ function tick(t) {
     if (dt > 1000) lost += dt;
     if (lost > 400) { change({ end: g.end + Math.round(lost), safe: Math.max(g.safe, Math.round(now) + 2000) }); lost = 0; return; }
     lost = 0;
-    if (T >= 0) {
+    if (T < 0) tap = null;
+    else {
       stepOn(Math.min(dt, 60), T, now, g);
       if (G() !== g) return;
       if (now > g.safe) {
@@ -201,7 +203,7 @@ function tick(t) {
 let bannerOff = 0;
 function banner(big, small = '', kind = '') { const b = $('banner'); b.className = ''; void b.offsetWidth; b.className = 'on ' + kind; b.firstElementChild.textContent = big; b.lastElementChild.textContent = small; clearTimeout(bannerOff); bannerOff = setTimeout(() => { b.className = ''; }, 2400); }
 const NEWS = {
-  1: ['Lasers', 'It’s dark and you can’t see the beams. Your partner can. Hold your finger where you want to walk, or tap for a single tile.', 'You see the whole floor. Red beams blink on and off, and the little dial shows how long until they change. Say which way to go, and when.'],
+  1: ['Lasers', 'It’s dark and you can’t see the beams. Your partner can. Walk with the arrows: a tap is one tile, holding keeps you walking.', 'You see the whole floor. Red beams blink on and off, and the little dial shows how long until they change. Say which way to go, and when.'],
   2: ['Cameras', 'Cameras turn left and right. If the screen’s edge goes red, one has you, so get out of its sight at once.', 'Cameras sweep their red light from side to side. Send your partner past while it looks away.'],
   3: ['Guards', 'You hear a guard’s boots when he’s close. Ask your partner which way he’s heading.', 'Guards walk up and down the same way, and see what’s in their orange light. Keep your partner behind them.'],
   pad: ['A locked case', 'The case has six signs on it. Describe them, and your partner knows which to press, in what order.', 'The case opens with the signs under your plan, pressed from left to right. Your partner sees six, and some look almost the same.'],
@@ -258,7 +260,7 @@ function ended(g, mine) {
 const HOW = `<h2>How to play</h2><div class="how">
   <p><b>The goal</b>Rob a museum together, one room after another. Grab the loot, then reach the way out. Every room is a new floor plan.</p>
   <p><b>Two phones, two jobs</b>The thief walks through the dark and sees only what’s close. The lookout sees the floor plan with every laser, camera and guard, but can’t touch anything. Talk to each other, in the same room or on a call, and don’t show your screens. You trade jobs every room.</p>
-  <p><b>Walking</b>Hold your finger where you want to go, and let go to stop. A tap walks one tile. On a computer, use the arrow keys. The top of the screen is always the top of the lookout’s plan.</p>
+  <p><b>Walking</b>Use the arrows. A tap walks one tile, and holding one keeps you walking. You can also hold your finger on the floor where you want to go. The top of the screen is always the top of the lookout’s plan.</p>
   <p><b>The dials</b>Each laser and moving wall has a dial that runs down until it changes. Green means the laser is off.</p>
   <p><b>Getting caught</b>A laser or bumping into a guard sets off the alarm at once. A camera or a guard’s light takes a moment, so you can still jump back. You start again from the door, or from where the loot was. The third alarm ends the run. Every fifth room takes one alarm back.</p>
   <p><b>Playing well</b>Lookouts: count down, as in “three, two, one, go”, and give tiles, as in “two up, one left”. Thieves: say what stands around you, and stop when you’re told to.</p>
@@ -289,6 +291,15 @@ $('stage').addEventListener('pointerdown', (e) => { if (e.button || held || e.ta
 $('stage').addEventListener('pointermove', (e) => { if (held?.id === e.pointerId) held = spotAt(e); });
 for (const t of ['pointerup', 'pointercancel']) $('stage').addEventListener(t, (e) => { if (held?.id === e.pointerId) held = null; });
 $('stage').addEventListener('contextmenu', (e) => e.preventDefault());
+/* the arrows under the thief's view: a tap walks one tile, holding walks on, and a finger can slide from one to the next */
+let arrow = null;
+const press_ = (way) => { if (arrow.way === way) return; if (arrow.way !== null) keys = keys.filter((k) => k !== arrow.way); arrow.way = way; if (way !== null) { keys = keys.filter((k) => k !== way); keys.push(way); } arrowLook(); };
+const arrowLook = () => { for (const b of $('keys').children) b.classList.toggle('on', arrow?.way === +b.dataset.way); };
+const arrowAt = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('#keys button'); return b ? +b.dataset.way : null; };
+$('keys').addEventListener('pointerdown', (e) => { const way = arrowAt(e); if (e.button || way === null) return; e.preventDefault(); if (arrow) press_(null); arrow = { id: e.pointerId, way: null }; try { $('keys').setPointerCapture(e.pointerId); } catch {} tap = { way }; press_(way); });
+$('keys').addEventListener('pointermove', (e) => { if (arrow?.id !== e.pointerId) return; const way = arrowAt(e); if (way !== null) press_(way); });
+for (const t of ['pointerup', 'pointercancel']) $('keys').addEventListener(t, (e) => { if (arrow?.id !== e.pointerId) return; press_(null); arrow = null; });
+$('keys').addEventListener('contextmenu', (e) => e.preventDefault());
 const KEYS = { ArrowRight: 0, d: 0, ArrowDown: 1, s: 1, ArrowLeft: 2, a: 2, ArrowUp: 3, w: 3 };
 const keyOf = (e) => KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 addEventListener('keydown', (e) => { const k = keyOf(e); if (k === undefined || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || !$('over').hidden) return; e.preventDefault(); if (!e.repeat && !keys.includes(k)) keys.push(k); });
