@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- A test page: no other page links to it, and search engines are asked to leave it out -->
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Two Phone Test</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=64a262e0">
+</head>
+<body>
+<header>
+  <a class="back" href="../" aria-label="All games"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 1.500 12H5v9h5.500v-6h3v6H19v-9h3.500Z" fill="currentColor"/></svg></a>
+  <h1>Two Phone Test</h1>
+</header>
+
+<main id="start">
+  <p>Link two phones with a code. One starts, the other joins.</p>
+  <button id="host" class="main">Start and get a code</button>
+  <form id="join">
+    <label for="code">Got a code?</label>
+    <div><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="4 letters"><button>Join</button></div>
+  </form>
+  <button id="resume" hidden></button>
+  <p id="note" role="alert"></p>
+</main>
+
+<main id="room" hidden>
+  <section id="top"><b id="shown"></b><p id="status" role="status"></p></section>
+  <section id="invite"><p>Read the code out, or send a link that joins by itself.</p><button id="share" class="main">Send invite link</button></section>
+  <div id="play">
+    <div id="board">
+      <button aria-label="Light 1"></button><button aria-label="Light 2"></button><button aria-label="Light 3"></button><button aria-label="Light 4"></button><button aria-label="Light 5"></button><button aria-label="Light 6"></button><button aria-label="Light 7"></button><button aria-label="Light 8"></button><button aria-label="Light 9"></button>
+      <i id="them" class="dot" hidden></i><i id="me" class="dot"><span>You</span></i>
+    </div>
+    <div id="side">
+      <dl><div><dt>Delay now</dt><dd id="delay"></dd></div><div><dt>Slowest</dt><dd id="worst"></dd></div></dl>
+      <ol id="steps">
+        <li id="s-move"><b>Both drag on the board</b><span></span></li>
+        <li id="s-tap"><b>Both tap some lights</b><span></span></li>
+        <li id="s-lock"><b>Lock one phone for 20 seconds, then unlock it</b><span></span></li>
+        <li id="s-off"><b>Turn on airplane mode for 10 seconds, with Wi-Fi off too, then turn it off</b><span></span></li>
+      </ol>
+      <button id="copy">Copy results</button>
+    </div>
+  </div>
+  <button id="leave">Leave</button>
+</main>
+<script src="online.js?v=221603a8"></script>
+<script src="link.js?v=9c44c868"></script>
+<script src="page.js?v=225db57a"></script>
+</body>
+</html>
