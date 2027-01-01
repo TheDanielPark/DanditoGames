@@ -1,0 +1,16 @@
+/* The hidden two-player menu. The sign, cabinets and carpet come from ../home.css */
+@font-face{font-family:Heist;src:url(../inside-man/title.woff2)}
+.home{position:fixed;z-index:5;top:12px;left:12px;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--cream);touch-action:manipulation}
+.home:focus-visible{outline:4px solid #fff;outline-offset:3px}
+body{padding-top:72px}
+body header{background:#4fd8c0}
+main{flex:1}ul{margin-top:auto}
+.screen svg{inset:0;width:100%;height:100%}
+@media(min-width:700px){ul{--n:4;max-width:1000px}.name{font-size:calc(var(--s)*clamp(20px,2.700vw,30px))}}
+
+/* Inside Man: the lasers take turns, and the thief ducks */
+.inside-man{--c:#ffc62e;--d:#1b1f5e;--s:1.05}.inside-man .name{font-family:Heist,Fredoka,sans-serif}
+.ray{stroke:#ff1f3d;stroke-width:6;animation:ray 4s infinite step-end}.r2{animation-delay:-2s}
+.thief{transform-origin:80px 304px;animation:duck 4s infinite ease-in-out}
+@keyframes ray{0%{opacity:1}50%{opacity:.12}}
+@keyframes duck{0%,40%,100%{transform:none}50%,88%{transform:scale(1.04,.8)}}
