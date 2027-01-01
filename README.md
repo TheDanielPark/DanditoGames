@@ -22,6 +22,7 @@ Quick games to play in the browser, on a phone or a computer: https://thedanielp
 - **Light Fingers**: slide it out of the pocket before they turn around
 - **Ship's Doctor**: steady hands, rough seas and one confused crab
 - **Too Close**: the best wildlife photo is the closest one
+- **No Rope**: leap from hold to hold up a canyon, and don't miss
 
 Games to play together, each on your own phone with a shared code:
 
