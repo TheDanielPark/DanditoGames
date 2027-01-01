@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Not released yet: no other page links to it, and search engines are asked to leave it out -->
+<meta name="robots" content="noindex,nofollow">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>One Is Poison</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Nine glasses, two poisoners, two phones. Take turns drinking, watch your rival sweat, and don’t believe everything you see.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=a44bcce9">
+</head>
+<body>
+<div id="stage"><div id="world">
+  <div id="cast"></div>
+  <div id="cloth"></div>
+  <div id="p0" class="plate" style="background:var(--fox)"></div>
+  <div id="p1" class="plate" style="background:var(--goose)"></div>
+  <div id="arm"></div>
+</div></div>
+<section id="panel" aria-live="polite"></section>
+<header><nav>
+  <button id="scores" class="round" aria-label="Longest streaks"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+  <button id="help" class="round" aria-label="How to play">?</button>
+  <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+</nav></header>
+<div id="wait" hidden><p id="waitword" role="status"></p><button id="waitleave" class="b">Leave the table</button></div>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="engine.js?v=42b3572f"></script>
+<script src="sound.js?v=161bd6ac"></script>
+<script src="stage.js?v=b30f812a"></script>
+<script src="online.js?v=221603a8"></script>
+<script src="link.js?v=14fc8248"></script>
+<script src="leaderboard.js?v=c40fba9c"></script>
+<script src="all.js?v=0fe59e53"></script>
+<script src="board.js?v=88794826"></script>
+<script src="game.js?v=e15e265a"></script>
+</body>
+</html>
