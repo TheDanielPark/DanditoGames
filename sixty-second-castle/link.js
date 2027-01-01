@@ -19,7 +19,7 @@ class Link {
 
   constructor({ code, role, id, peer = null, state = {}, valid = () => true, onchange, onpos }) {
     Object.assign(this, { code, role, id, peer, state, valid, onchange, onpos });
-    this.topic = 'realtime:sixty-second-castle-' + code;
+    this.topic = 'realtime:sixty-second-castle-2-' + code;
     this.born = Date.now(); this.inst = newId();
     this.status = 'connecting'; this.joined = false; this.closed = false;
     this.heard = 0; this.clocks = []; this.tries = 0; this.ref = 0; this.delays = []; this.worst = 0;

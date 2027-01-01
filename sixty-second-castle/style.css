@@ -37,7 +37,7 @@ footer{flex:none;height:var(--foot);background:var(--ink);color:var(--bone);padd
 .side{background:var(--red);color:var(--bone);border-radius:8px;padding:5px 12px 6px;line-height:1.15;border:3px solid transparent}
 .side.blue{background:var(--blue);text-align:right}
 .side.now{border-color:var(--gold)}
-.side b{display:block;font-size:19px}.side span{font-size:16px}
+.side b{display:block;font-size:19px}.side span{display:flex;gap:5px;margin-top:4px}.side.blue span{justify-content:flex-end}.side i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--bone)}.side i.on{background:var(--bone)}
 #clock{font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
 #clock.late{color:var(--red)}
 #wind{text-align:center;line-height:1;font-weight:800;font-size:16px}#wind svg{display:block;width:64px;height:22px;margin:3px auto 0}#wind path{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
