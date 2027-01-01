@@ -1,17 +1,17 @@
-import { TUNE, DRIVERS, newSeed, makeRound, gapOf, planFor, free, carAt, luck } from './engine.js?v=c140c6e5';
+import { spare, TUNE, DRIVERS, newSeed, makeRound, gapOf, planFor, free, carAt, luck } from './engine.js?v=963dc0b8';
 import { sound } from './sound.js?v=23275ee8';
-import { stage, size, shoot, moveBirds, spot, paint, cars, skids, floats, view, W, H, SEA, LANE } from './scene.js?v=cd25c9f8';
+import { stage, size, shoot, moveBirds, spot, paint, cars, skids, floats, view, W, H, SEA, LANE } from './scene.js?v=3a5cb296';
 
 const $ = (id) => document.getElementById(id), body = document.body, over = $('over'), board = scoreBoard('last-to-brake');
 const COUNT = 2100; // three beats of 0.7 s before Go
 const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 const metres = (m) => m < 10 ? m.toFixed(2) + ' m' : m.toFixed(1) + ' m';
-const say = (words, small) => { const b = $('big'); b.textContent = words || ''; if (small) b.append(Object.assign(document.createElement('small'), { textContent: small })); };
+const say = (words, ...small) => { const b = $('big'); b.className = ''; b.textContent = words || ''; for (const s of small) if (s) b.append(Object.assign(document.createElement('small'), { textContent: s })); };
 
 /* ---------- the match, the same for one phone, two phones and the computer ---------- */
 let mode = 'home'; // 'pair' on one phone, 'cpu', or 'net' on two phones
 let phase = 'home', driver = null, me = 0, round = null, wins = [0, 0], horns = [1, 1], hornsBefore = [1, 1], armed = [false, false], run = [{}, {}];
-let t0 = 0, countAt = 0, countShown = 0, clock = 0, best = null, brain = null, tEnd = 0, homeT = 0, matchDone = false;
+let toldAt = 0, t0 = 0, countAt = 0, countShown = 0, clock = 0, best = null, brain = null, tEnd = 0, homeT = 0, matchDone = false;
 const names = () => mode === 'net' ? (me ? ['They', 'You'] : ['You', 'They']) : mode === 'cpu' ? ['You', driver.name] : ['Red', 'Blue'];
 const wins_ = (i) => `${names()[i]} ${mode === 'pair' || (mode === 'cpu' && i) ? 'wins' : 'win'}`;
 const mine = (i) => mode === 'pair' || i === me; // a car driven by someone on this phone
@@ -35,9 +35,9 @@ function padText() {
 function askHold() {
   if (phase !== 'wait') return;
   const head = 'Round ' + round.n;
-  if (mode === 'net') { const they = holding(other(link.role)); say(head, armed[me] ? 'Waiting for them to hold' : they ? 'They’re ready. Hold to start' : 'Both hold to start'); }
-  else if (mode === 'cpu') say(head, 'Hold the red pad to start');
-  else say(head, armed[0] ? 'Waiting for Blue' : armed[1] ? 'Waiting for Red' : 'Both hold your pads to start');
+  if (mode === 'net') { const they = holding(other(link.role)); say(head, armed[me] ? 'Waiting for them to hold' : they ? 'They’re ready. Hold to start' : 'Both hold to start', round.tip); }
+  else if (mode === 'cpu') say(head, 'Hold the red pad to start', round.tip);
+  else say(head, armed[0] ? 'Waiting for Blue' : armed[1] ? 'Waiting for Red' : 'Both hold your pads to start', round.tip);
 }
 function goHome() {
   mode = phase = 'home'; matchDone = false; armed = [false, false]; body.className = 'home'; say(''); hideTags(); sound.stop(); shut(); $('wait').hidden = true;
@@ -87,10 +87,10 @@ function honk(i) {
   if (mode === 'cpu' && !i && run[1].tb == null && free(round.v, clock).d > round.edge * .45 && Math.random() < driver.scare) brain.tb = Math.min(brain.tb, clock + driver.react * luck(.8, 1.3));
 }
 function begin() {
-  phase = 'run'; t0 = countAt + COUNT; clock = 0; run = [{}, {}];
+  phase = 'run'; toldAt = 0; t0 = countAt + COUNT; clock = 0; run = [{}, {}];
   if (mode === 'cpu') { const tb = planFor(round, driver); brain = { tb, honk: horns[1] && Math.random() < .4 ? tb * luck(.45, .85) : Infinity }; }
   sound.beep(true); say('Go!'); padText();
-  const at = round; setTimeout(() => { if (phase === 'run' && round === at) say(''); }, 700);
+  const at = round; setTimeout(() => { if (phase === 'run' && round === at && $('big').textContent === 'Go!') say(''); }, 700);
 }
 /* a round that can't go on starts again from the line, with a new cliff */
 function abort() {
@@ -126,6 +126,12 @@ function drive(i, dt, now) {
   else { const to = Math.min(r.d, round.edge - .2) - 3.1, len = to - (r.from - 3.1), s = skids[i]; s.visible = len > .1; if (s.visible) { s.position.set(LANE[i], 0, -to); s.scale.z = len; } }
   sound.rev(i, r.fell ? 0 : r.v, r.tb == null && !r.fell);
 }
+/* in the first two rounds the game says what each hint means as it comes up */
+const MEANS = { sign: ['Warning sign', 'The edge is coming'], rail: ['Broken rail', 'Getting close'], gravel: ['Loose gravel', 'Very close now'], cracks: ['Brake!', 'Cracks mean the edge is right there'] };
+function teach(front) {
+  if (round.n > 2 || !run.some((r, i) => mine(i) && !(mode === 'cpu' && i) && r.tb == null && !r.fell)) { if (toldAt) { toldAt = 0; say(''); } return; }
+  for (const h of round.hints) if (!h.told && MEANS[h.kind] && front > h.d - round.v * (h.kind === 'cracks' ? .45 : .9)) { h.told = true; toldAt = clock; say(...MEANS[h.kind]); $('big').className = h.kind === 'cracks' ? 'now' : ''; if (h.kind === 'cracks') sound.beep(true); else sound.beep(); }
+}
 function tick(now, dt) { // returns whether anything still moves
   if (phase === 'home') {
     homeT += dt; const d = 40 + (homeT * 24) % 480;
@@ -141,6 +147,7 @@ function tick(now, dt) { // returns whether anything still moves
   if (phase === 'settle' && now - tEnd > 550) finish();
   const s = now / 1000;
   floats.forEach((f, i) => { if (!f.visible) return; f.position.y = SEA + .15 + Math.sin(s * 2 + i) * .18; f.arms.forEach((a, k) => { a.rotation.z = (k ? -1 : 1) * (.5 + Math.sin(s * 9) * .35); }); f.foam.scale.setScalar(1.3 + (s * .8 % 1) * 2.2); });
+  if (phase === 'run') teach(front);
   moveBirds(front, dt, phase === 'run');
   const gaps = run.filter((r) => r.gap != null).map((r) => r.gap + 3);
   shoot(front, dt, Math.min(60, Math.max(9, ...gaps)), run.some((r) => r.fell));
@@ -166,11 +173,14 @@ function finish() {
   padText();
 }
 function hideTags() { $('tag0').hidden = $('tag1').hidden = true; }
+// what to do better next time
+function timing(r) { if (r.tb == null) return 'Never braked'; const s = spare(round, r.tb); return Math.abs(s) < .05 ? 'Perfect timing' : `${Math.abs(s).toFixed(1)} s too ${s > 0 ? 'early' : 'late'}`; }
 function tags() {
   const top = $('score').getBoundingClientRect().bottom + 6;
   const pos = run.map((r, i) => r.fell ? spot(floats[i].position.x, SEA + 2.4, floats[i].position.z) : spot(LANE[i], 2.1, -(r.d - 1.5)));
+  const high = $('tag0').offsetHeight || 62; for (const q of pos) q.y = Math.max(q.y, top + high);
   run.forEach((r, i) => {
-    const t = $('tag' + i); if (t.hidden) { t.hidden = false; t.innerHTML = '<span></span><b></b>'; t.firstChild.textContent = $('n' + i).textContent; t.lastChild.textContent = r.fell ? 'Splash!' : metres(r.gap); }
+    const t = $('tag' + i); if (t.hidden) { t.hidden = false; t.innerHTML = '<span></span><b></b><i></i>'; t.firstChild.textContent = $('n' + i).textContent; t.children[1].textContent = r.fell ? 'Splash!' : metres(r.gap); t.lastChild.textContent = timing(r); }
     const w = t.offsetWidth, h = t.offsetHeight, o = 1 - i; let x = pos[i].x - w / 2; const y = pos[i].y - h;
     if (Math.abs(pos[i].x - pos[o].x) < w + 10 && Math.abs(pos[i].y - pos[o].y) < h + 4) x = (pos[0].x + pos[1].x) / 2 + (pos[i].x > pos[o].x ? 5 : -w - 5);
     t.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x))}px,${Math.max(top, Math.min(H - h - 6, y))}px)`;
@@ -350,8 +360,9 @@ function helpCard() {
     <p><b>The goal</b>A cliff is hidden in the fog, in a new place every round. Stop closer to the edge than the other car. Go over and you lose the round. First to ${TUNE.wins} rounds wins.</p>
     <p><b>Controls</b>Hold your pad to drive. Let go to brake, and there is no second try. On a keyboard, hold the space bar. With two players on one keyboard, Red holds A and Blue holds L.</p>
     <p><b>Honk</b>Once per match you can honk with another finger. Your brake lights flash as if you had seen the edge, so the other player may panic and brake. On a keyboard it’s S, or K for Blue.</p>
-    <p><b>Watch for hints</b>Warning signs, gulls, broken rails, gravel and cracks usually mean the edge is near. Cracks are the closest. Now and then one is a false alarm, and sheep mean nothing.</p>
-    <p><b>Braking takes room</b>If you can see the edge at full speed, it’s already too late. The cars get faster every round, so they need more room to stop.</p>
+    <p><b>When to brake</b>The road falls apart toward the edge, always in this order: a warning sign, a broken rail, loose gravel, then cracks. If you brake as the cracks reach your car, you stop just short. Wait a moment longer to get closer, if you dare.</p>
+    <p><b>It gets harder</b>In the first two rounds the game tells you what each hint means. From round 4 some hints can be missing, and from round 5 one can be a false alarm. Gulls fly up somewhere near the edge too. Sheep mean nothing.</p>
+    <p><b>Learn from each round</b>When the fog clears, you see how many seconds too early or too late you braked. The cars get faster every round, so they need more room to stop.</p>
     <p><b>Two phones</b>Pick Two phones and share the code. You both see the same road, and each of you drives your own car.</p>
     </div><div class="row"><button id="shut" class="main">Got it</button>${phase === 'home' ? '' : `<button id="quit">${link ? 'Leave this game' : 'Start screen'}</button>`}</div>`);
   $('shut').onclick = closeCard; if ($('quit')) $('quit').onclick = quit;

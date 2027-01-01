@@ -1,5 +1,4 @@
 import * as THREE from './three.js?v=ce5a5f9d';
-import { stopLen } from './engine.js?v=c140c6e5';
 import { sound } from './sound.js?v=23275ee8';
 const { random } = Math, luck = (a, b) => a + random() * (b - a);
 /* ---------- the picture ---------- */
@@ -11,7 +10,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(SKY[0]); sce
 const cam = new THREE.PerspectiveCamera(55, 1, .1, 600);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6b6f5c, 2.1), sun = new THREE.DirectionalLight(0xfff0d8, 1.7); sun.position.set(-14, 22, 8); scene.add(hemi, sun);
 const mat = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
-const M = { road: mat(0x3b4043), grass: mat(0x6d7f4f), rock: mat(0x7d6a58), line: mat(0xf3efe0), post: mat(0xf6f4ea), dark: mat(0x15181a), glass: mat(0x25323c), chrome: mat(0xcfd4d6), sign: mat(0xffcb05), rail: mat(0xb8bfc2), stone: mat(0x9b9284), wool: mat(0xf5f1e6), bird: mat(0xffffff, { side: THREE.DoubleSide }), sea: mat(0x2f6f78), ring: mat(0xff7a1a), skin: mat(0xe8b48c), foam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 }), skid: new THREE.MeshBasicMaterial({ color: 0x101214, transparent: true, opacity: .55, polygonOffset: true, polygonOffsetFactor: -2 }) };
+const M = { road: mat(0x3b4043), grass: mat(0x6d7f4f), rock: mat(0x7d6a58), line: mat(0xf3efe0), post: mat(0xf6f4ea), dark: mat(0x15181a), glass: mat(0x25323c), chrome: mat(0xcfd4d6), sign: mat(0xffcb05), rail: mat(0xb8bfc2), stone: mat(0x9b9284), wool: mat(0xf5f1e6), bird: mat(0xffffff, { side: THREE.DoubleSide }), sea: mat(0x2f6f78), ring: mat(0xff7a1a), skin: mat(0xe8b48c), foam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 }), hole: new THREE.MeshBasicMaterial({ color: 0x08090a }), skid: new THREE.MeshBasicMaterial({ color: 0x101214, transparent: true, opacity: .55, polygonOffset: true, polygonOffsetFactor: -2 }) };
 const box = (w, h, l, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); return b; };
 const SEA = -12, LANE = [-2.05, 2.05];
 
@@ -67,8 +66,8 @@ const floats = [0, 1].map((i) => { // a driver who went over, safe in a rubber r
 function prop(kind, d) {
   const g = new THREE.Group(), rnd = round.rnd, side = rnd(0, 1) < .5 ? -1 : 1; g.position.z = -d;
   if (kind === 'sign') { const s = new THREE.Group(), p = box(1.25, 1.25, .06, M.sign); p.rotation.z = Math.PI / 4; const r = box(1.4, 1.4, .04, M.dark, 0, 0, -.03); r.rotation.z = Math.PI / 4; s.add(r, p, box(.15, .55, .05, M.dark, 0, .15, .04), box(.15, .15, .05, M.dark, 0, -.32, .04)); s.position.y = 2; g.add(s, box(.1, 2, .1, M.rail, 0, 1, -.08)); g.position.x = side * 5.5; g.rotation.z = -side * .14; }
-  if (kind === 'crack') for (let k = 0; k < 3; k++) { let x = -4.6, z = k * 2.4; while (x < 4.4) { const w = rnd(.6, 1.3), dz = rnd(-.7, .7), b = box(Math.hypot(w, dz) + .1, .012, rnd(.08, .2), M.dark, x + w / 2, .02, z + dz / 2); b.rotation.y = -Math.atan2(dz, w); g.add(b); x += w; z += dz; } }
-  if (kind === 'gravel') for (let k = 0; k < 46; k++) { const s = new THREE.Mesh(rocks.geometry, M.stone); s.scale.setScalar(rnd(.05, .17)); s.position.set(rnd(-4.4, 4.4), .05, rnd(-4, 4)); s.rotation.set(k, k * 2, 0); g.add(s); }
+  if (kind === 'cracks') for (let k = 0; k < 5; k++) { let x = -4.6, z = k * 1.5; while (x < 4.4) { const w = rnd(.6, 1.3), dz = rnd(-.7, .7), b = box(Math.hypot(w, dz) + .1, .012, rnd(.14, .36), M.hole, x + w / 2, .02, z + dz / 2); b.rotation.y = -Math.atan2(dz, w); g.add(b); x += w; z += dz; } }
+  if (kind === 'gravel') for (let k = 0; k < 90; k++) { const s = new THREE.Mesh(rocks.geometry, M.stone); s.scale.setScalar(rnd(.09, .26)); s.position.set(rnd(-4.4, 4.4), .05, rnd(-4, 4)); s.rotation.set(k, k * 2, 0); g.add(s); }
   if (kind === 'rail') { g.position.x = side * 5; for (let k = 0; k < 4; k++) g.add(box(.12, .8, .12, M.dark, 0, .4, k * 2)); g.add(box(.08, .32, 6.2, M.rail, 0, .68, 3.2)); const bent = box(.08, .32, 3.2, M.rail, side * .75, .42, -1.2); bent.rotation.set(-.3, side * .6, 0); g.add(bent); }
   if (kind === 'sheep') { g.position.x = side * rnd(5.7, 7); g.rotation.y = rnd(0, 6); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), M.wool); b.scale.set(.85, .8, 1.200); b.position.y = .75; g.add(b, box(.26, .34, .4, M.dark, 0, .95, -.72)); for (const x of [-.22, .22]) for (const z of [-.35, .35]) g.add(box(.1, .45, .1, M.dark, x, .22, z)); }
   if (kind === 'gulls') for (let k = 0; k < 5; k++) { const b = new THREE.Group(); b.wings = [-1, 1].map((s) => { const w = new THREE.Group(), m = box(.75, .03, .24, M.bird, s * .37, 0, 0); w.add(m); b.add(w); return w; }); b.add(box(.16, .15, .6, M.bird)); b.position.set(rnd(-4, 4), .16, rnd(-3, 3)); b.go = [rnd(-3, 3), rnd(3.5, 5.5), rnd(-6, 1)]; b.at = d; b.t = 0; g.add(b); birds.push(b); }
@@ -85,7 +84,7 @@ function stage(r) {
   for (const h of r.hints) prop(h.kind, h.d);
   const c = SKY[(r.n - 1) % SKY.length], night = c === 0x3d4a60 || c === 0x55647c;
   scene.background.set(c); scene.fog.color.set(c); hemi.intensity = night ? 1.2 : 2.1; sun.intensity = night ? .7 : 1.7;
-  sight = stopLen(r.v) * 1.12 + 2; view = { mode: 'chase', mix: 0 };
+  sight = r.sight; view = { mode: 'chase', mix: 0 };
   cars.forEach((g, i) => { g.position.set(LANE[i], 0, 0); g.rotation.set(0, 0, 0); g.tilt.rotation.set(0, 0, 0); g.visible = true; g.shade.visible = g.pool.visible = true; g.glow.opacity = night ? .8 : .3; g.lamp.color.set(0x5c0f0a); skids[i].visible = floats[i].visible = false; });
 }
 let W = 0, H = 0;
