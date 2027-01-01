@@ -1,7 +1,7 @@
 /* The ways back to the page with every game: a home button that's always on screen, and a button on the cards.
    Private copies have no such page, so they show neither */
 const HOME_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 1.500 12H5v9h5.500v-6h3v6H19v-9h3.500Z" fill="currentColor"/></svg>';
-const ALL_GAMES = window.LEADERBOARD?.url ? `<a class="all" href="../two-player/">${HOME_ICON}All games</a>` : '';
+const ALL_GAMES = window.LEADERBOARD?.url ? `<a class="all" href="../">${HOME_ICON}All games</a>` : '';
 if (ALL_GAMES) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
     #over .all{justify-self:center;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:3px solid;border-radius:99px;color:inherit;font-weight:700;font-size:17px;line-height:1;text-decoration:none}
@@ -11,7 +11,7 @@ if (ALL_GAMES) {
     @media(max-width:459px){header:not(#hud)>h1{font-size:min(6vw,27px)}}
     @media(max-width:374px){header:not(#hud)>h1{display:none}}
     #tools .back{width:44px;height:44px;border-radius:14px}#tools .lead{display:flex;gap:8px}` }));
-  const back = Object.assign(document.createElement('a'), { className: 'back', href: '../two-player/', innerHTML: HOME_ICON });
+  const back = Object.assign(document.createElement('a'), { className: 'back', href: '../', innerHTML: HOME_ICON });
   back.setAttribute('aria-label', 'All games');
   const pause = document.getElementById('pause');
   if (pause) { // Heat Check and Skiball: beside the pause button

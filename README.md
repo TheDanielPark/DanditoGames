@@ -15,6 +15,22 @@ Quick games to play in the browser, on a phone or a computer: https://thedanielp
 - **Echo**: a pitch-black maze you see by clapping, and something in it is listening
 - **Last Light**: swing a lighthouse beam to bring the ships home through a storm
 - **Pull Late**: jump out of a plane and open the parachute as late as you dare
+- **Thin Ice**: cross a frozen lake at night, and don't stand still
+- **Molten**: blow hot glass into shape before it cools
+- **Don't Flinch**: throw knives at a spinning wheel, close to Lou but never at Lou
+- **Dead Quiet**: crack safes by ear while the guard walks by
+- **Light Fingers**: slide it out of the pocket before they turn around
+- **Ship's Doctor**: steady hands, rough seas and one confused crab
+- **Too Close**: the best wildlife photo is the closest one
+
+Games to play together, each on your own phone with a shared code:
+
+- **Inside Man** (2 players): one robs the museum in the dark, the other sees the lasers
+- **Last to Brake** (2 to 6): race at a cliff in the fog and stop closest to the edge
+- **One Is Poison** (2): nine glasses, two poisoners and a lot of bluffing
+- **Thirty Second Castle** (2): build a castle out of junk, then the catapults start
+- **Imitation Crab** (3 to 6): one-word clues, and one player doesn't know the word
+- **Sleepwalker** (3 to 6): everyone knows where you are except one
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 

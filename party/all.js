@@ -11,7 +11,7 @@ if (ALL_GAMES) {
     @media(max-width:459px){header:not(#hud)>h1{font-size:min(6vw,27px)}}
     @media(max-width:374px){header:not(#hud)>h1{display:none}}
     #tools .back{width:44px;height:44px;border-radius:14px}#tools .lead{display:flex;gap:8px}` }));
-  const back = Object.assign(document.createElement('a'), { className: 'back', href: '../two-player/', innerHTML: HOME_ICON });
+  const back = Object.assign(document.createElement('a'), { className: 'back', href: '../', innerHTML: HOME_ICON });
   back.setAttribute('aria-label', 'All games');
   const pause = document.getElementById('pause');
   if (pause) { // Heat Check and Skiball: beside the pause button

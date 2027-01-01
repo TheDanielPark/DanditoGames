@@ -13,6 +13,14 @@
 @font-face{font-family:Neon;src:url(echo/title.woff2)}
 @font-face{font-family:Lime;src:url(last-light/title.woff2)}
 @font-face{font-family:Bowl;src:url(pull-late/disp.woff2)}
+@font-face{font-family:Frost;src:url(thin-ice/title.woff2)}
+@font-face{font-family:Glass;src:url(molten/title.woff2)}
+@font-face{font-family:Chango;src:url(dont-flinch/title.woff2)}
+@font-face{font-family:Safe;src:url(dead-quiet/title.woff2)}
+@font-face{font-family:Passion;src:url(light-fingers/disp.woff2)}
+@font-face{font-family:Scurvy;src:url(ships-doctor/title.woff2)}
+@font-face{font-family:Snap;src:url(too-close/title.woff2)}
+@font-face{font-family:Heist;src:url(inside-man/title.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1d1030;--cream:#fff4dc;--bulb:#fff2b0}
 html{background:#2a1a6e;color:var(--ink);-webkit-text-size-adjust:100%}
@@ -21,9 +29,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap
   padding:calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
 
 /* the sign, with bulbs that chase around it */
-header{position:relative;flex:none;width:min(100%,720px);text-align:center;background:#ff5c8f;border-radius:26px;padding:24px 22px 18px;box-shadow:0 0 0 5px var(--cream),0 12px 0 5px var(--ink)}
-h1{font:400 min(9.6vw - 2.5px,68px)/1 Sniglet,Fredoka,sans-serif;white-space:nowrap}
-header p{margin-top:6px;font-size:clamp(17px,2vw,21px)}
+.sign{position:relative;flex:none;width:min(100%,720px);text-align:center;background:#ff5c8f;border-radius:26px;padding:24px 22px 18px;box-shadow:0 0 0 5px var(--cream),0 12px 0 5px var(--ink)}
+h1,h2{font:400 min(9.6vw - 2.5px,68px)/1 Sniglet,Fredoka,sans-serif;white-space:nowrap}
+.sign p{margin-top:6px;font-size:clamp(17px,2vw,21px)}
 .bulbs{position:absolute;inset:11px}
 .bulbs b{position:absolute;inset:0;animation:chase 1.2s infinite}.bulbs b:nth-child(2){animation-delay:-.8s}.bulbs b:nth-child(3){animation-delay:-.4s}
 .bulbs i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fffbe6;box-shadow:0 0 8px 2px var(--bulb)}
@@ -148,18 +156,98 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 @keyframes chute{0%,63%{opacity:0;transform:scale(.15,.4)}65%{opacity:1}70%{opacity:1;transform:scale(1.08)}75%{transform:none}97%,100%{opacity:1;transform:translateY(5cqw) scale(.8)}}
 @keyframes cut{0%{opacity:1}5%,96%{opacity:0}100%{opacity:1}}
 
-/* thirteen cabinets: rows of two on phones, five from 700px, two rows of seven and six from 1060px; the last row is centered */
+/* Thin Ice: the lantern flickers and the ice cracks under her */
+.lamp{width:70cqw;height:70cqw;left:24cqw;top:34cqw;background:radial-gradient(closest-side,#ffb75a90,#ffb75a30 45%,#ffb75a00);animation:lamp 2.6s infinite}
+.crack{inset:0;width:100%;height:100%;fill:none;stroke:#f2fbff;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;clip-path:circle(0 at 47% 86%);animation:crack 5s infinite step-end}
+@keyframes lamp{0%,100%{opacity:.9}22%{opacity:.5}35%{opacity:.85}60%{opacity:.6}80%{opacity:1}}
+@keyframes crack{0%{clip-path:circle(0 at 47% 86%)}30%{clip-path:circle(14% at 47% 86%)}44%{clip-path:circle(27% at 47% 86%)}52%{clip-path:circle(60% at 47% 86%)}92%{clip-path:circle(0 at 47% 86%)}}
+
+/* Molten: a breath at a time */
+.gob{width:56cqw;left:14.400cqw;top:36.500cqw;transform-origin:0 50%;animation:gob 5s infinite ease-in-out}
+@keyframes gob{0%,100%{transform:scale(.82,.6)}18%{transform:scale(.9,.95)}28%{transform:scale(.9,.88)}48%{transform:scale(1,1.3)}60%,84%{transform:scale(1.06,1.2)}}
+
+/* Don't Flinch: two knives land beside Lou, and the wheel keeps turning */
+.wheel{width:79.400cqw;height:79.400cqw;left:10.300cqw;top:10.300cqw;animation:spin 8s linear infinite}
+.wheel img{position:absolute;inset:0;width:100%;height:100%}
+.screen .knife{width:9cqw;opacity:0;animation:knife 8s infinite}.k1{left:50cqw;top:33cqw;--r:12deg}.k2{left:20cqw;top:38cqw;--r:-10deg}.screen .k2{animation-delay:-5.500s}
+@keyframes knife{0%,20%{transform:rotate(var(--r)) scale(4);opacity:0}24%{transform:rotate(var(--r));opacity:1}26%{transform:rotate(calc(var(--r) + 7deg))}28%,86%{transform:rotate(var(--r));opacity:1}90%,100%{transform:rotate(var(--r));opacity:0}}
+
+/* Dead Quiet: the dial turns a little, stops, and turns back. It is the same picture, cut to a circle */
+.dial{inset:0;background:url(dead-quiet/screen.webp) 0 0/100% 100%;clip-path:circle(39.400% at 50% 46.400%);transform-origin:50% 46.400%;animation:dial 7s infinite ease-in-out}
+@keyframes dial{0%,8%{transform:none}30%,42%{transform:rotate(-63deg)}60%,70%{transform:rotate(36deg)}80%,86%{transform:rotate(18deg)}100%{transform:none}}
+
+/* Light Fingers and Too Close: two pictures side by side, looking away and looking at you */
+.two{inset:0;width:200%;animation:two 5s infinite step-end}
+.light-fingers .two{background:url(light-fingers/screen.webp) 0 0/100% 100%}.too-close .two{background:url(too-close/screen.webp) 0 0/100% 100%;animation-duration:6s}
+@keyframes two{0%{transform:none}58%{transform:translateX(-50%)}92%{transform:none}}
+.snap{inset:0;background:#fff;opacity:0;animation:snap 6s infinite}
+@keyframes snap{0%,72%{opacity:0;animation-timing-function:step-end}73%{opacity:.95;animation-timing-function:ease-out}84%,100%{opacity:0}}
+
+/* Ship's Doctor: the whole cabin rolls with the sea */
+.sway{inset:-9%;background:url(ships-doctor/screen.webp) 0 0/100% 100%;animation:sway 5s infinite alternate ease-in-out}
+@keyframes sway{from{transform:translateX(-2.500%) rotate(-4deg)}to{transform:translateX(2.500%) rotate(4deg)}}
+
+/* Play Together: games for two or more phones, in their own part of the arcade */
+#together{scroll-margin-top:14px;position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;width:100%;margin-top:44px}
+#together .sign{background:#4fd8c0}
+#together .screen>svg{inset:0;width:100%;height:100%}
+.jump{display:inline-block;margin-top:12px;padding:12px 20px 13px;border-radius:99px;background:var(--cream);color:var(--ink);text-decoration:none;line-height:1;box-shadow:0 3px 0 var(--ink);position:relative;touch-action:manipulation}.jump:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.seats{left:0;right:0;bottom:-1px;padding:4px 0 5px;text-align:center;font-size:clamp(14px,4cqw + 6px,17px);line-height:1;color:#fff4dc;background:#1d1030e6}
+
+/* Inside Man: the lasers take turns, and the thief ducks */
+.inside-man{--c:#ffc62e;--d:#1b1f5e;--s:1.05}.inside-man .name{font-family:Heist,Fredoka,sans-serif}
+.ray{stroke:#ff1f3d;stroke-width:6;animation:ray 4s infinite step-end}.r2{animation-delay:-2s}
+.thief{transform-origin:80px 304px;animation:duck 4s infinite ease-in-out}
+@keyframes ray{0%{opacity:1}50%{opacity:.12}}
+@keyframes duck{0%,40%,100%{transform:none}50%,88%{transform:scale(1.04,.8)}}
+
+/* Last to Brake: red stops early, blue stops with its nose over the edge */
+@font-face{font-family:Roadsign;font-weight:600 900;src:url(last-to-brake/overpass.woff2)}
+.last-to-brake{--c:#ffcb05;--d:#3b4043;--s:.84}.last-to-brake .name{font-family:Roadsign,Fredoka,sans-serif;font-weight:900;letter-spacing:-.02em;padding-top:3px}
+.near{transform:translate(18px,92px);animation:near 5s infinite}.far{transform:translate(96px,84px);animation:far 5s infinite}
+.mist{opacity:.6;animation:mist 9s infinite alternate ease-in-out}
+@keyframes near{0%{transform:translate(-130px,92px);animation-timing-function:cubic-bezier(.2,.5,.4,1)}30%,92%{transform:translate(18px,92px);opacity:1}97%{transform:translate(18px,92px);opacity:0}100%{transform:translate(-130px,92px);opacity:0}}
+@keyframes far{0%{transform:translate(-130px,84px);animation-timing-function:cubic-bezier(.3,.5,.3,1)}42%{transform:translate(98px,84px)}46%{transform:translate(98px,84px) rotate(2deg)}50%,92%{transform:translate(96px,84px);opacity:1}97%{transform:translate(96px,84px);opacity:0}100%{transform:translate(-130px,84px);opacity:0}}
+@keyframes mist{from{transform:translateX(-30px)}to{transform:translateX(50px)}}
+
+/* One Is Poison: the goose eyes the glasses and sweats */
+@font-face{font-family:Menu Card;src:url(one-is-poison/title.woff2)}
+.one-is-poison{--c:#b6f03c;--d:#2b0914;--s:.84}.one-is-poison .name{font-family:"Menu Card",Fredoka,sans-serif;font-weight:400}
+.eyeing{animation:eyeing 5s infinite ease-in-out}.bead{opacity:0;animation:bead 5s infinite ease-in}
+@keyframes eyeing{0%,25%{transform:translateX(-4px)}35%,55%{transform:translate(0,3px)}65%,90%{transform:translateX(4px)}100%{transform:translateX(-4px)}}
+@keyframes bead{0%,35%{opacity:0;transform:none}40%{opacity:1}62%{opacity:1}70%,100%{opacity:0;transform:translateY(34px)}}
+
+/* Thirty Second Castle: a piano flies in and the bricks jump */
+@font-face{font-family:Stitched;src:url(thirty-second-castle/uncial.woff2)}
+.thirty-second-castle{--c:#eadfc4;--d:#b5342b;--s:.56}.thirty-second-castle .name{font-family:Stitched,Fredoka,serif;font-weight:400}
+.flung{transform:translate(44px,70px) rotate(-16deg);animation:flung 5s infinite linear}.wall{transform-origin:168px 97px;animation:wall 5s infinite}
+@keyframes flung{0%,30%{transform:translate(-50px,170px) rotate(-120deg);animation-timing-function:cubic-bezier(.3,.5,.6,1)}44%{transform:translate(44px,66px) rotate(-16deg);animation-timing-function:ease-in}52%{transform:translate(92px,74px) rotate(20deg)}56%{opacity:1}64%,100%{transform:translate(50px,200px) rotate(-60deg);opacity:0}}
+@keyframes wall{0%,51%{transform:none}55%{transform:translate(8px,-6px) rotate(6deg)}62%,100%{transform:none}}
+
+/* Imitation Crab (3 to 6 players): the fake bobs its paper claws */
+@font-face{font-family:Fishy;src:url(imitation-crab/title.woff2)}
+.imitation-crab{--c:#ff7352;--d:#10263a;--s:.84}.imitation-crab .name{font-family:Fishy,Fredoka,sans-serif;font-weight:400}
+.fake{transform-origin:132px 200px;animation:fake 3s infinite ease-in-out}@keyframes fake{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+
+/* Sleepwalker (3 to 6 players) */
+@font-face{font-family:Drowsy;src:url(sleepwalker/title.woff2)}
+.sleepwalker{--c:#f7e9ae;--d:#7b62d9;--s:.9}.sleepwalker .name{font-family:Drowsy,Fredoka,serif;font-weight:400}
+.dozer{animation:doze 5s infinite ease-in-out}@keyframes doze{0%,100%{transform:translateX(-14px)}50%{transform:translateX(8px)}}
+
+/* rows of two on phones, five from 700px, seven from 1060px; the last row is centered. Play Together: two, three, then six */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
-  header{width:auto;margin-block:auto;padding:30px 70px 22px}
+  .sign{width:auto;padding:30px 70px 22px}header{margin-block:auto}
   ul{--n:5;--gap:clamp(10px,1.800vw,24px);row-gap:26px;max-width:1180px}
+  #together ul{--n:3;max-width:720px}#together .name{font-size:calc(var(--s)*clamp(20px,2.900vw,30px))}
   .name{height:54px;font-size:calc(var(--s)*clamp(16px,2.35vw,28px))}.deck{height:56px}.play{font-size:clamp(16px,1.900vw,19px);padding:8px clamp(13px,1.900vw,22px) 9px}
 }
 @media(min-width:1060px){
   ul{--n:7;--gap:clamp(12px,1.3vw,24px);max-width:1440px}
   .name{font-size:calc(var(--s)*clamp(17px,1.68vw,27px))}
+  #together ul{--n:6;max-width:1240px}#together .name{font-size:calc(var(--s)*clamp(17px,1.680vw,27px))}
 }
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}.w3{opacity:1}.beam{transform:rotate(50deg)}.beam img{transform:rotate(-50deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}.w3{opacity:1}.beam{transform:rotate(50deg)}.beam img{transform:rotate(-50deg)}.crack{clip-path:none}.screen .knife{opacity:1;transform:rotate(var(--r))}}
 .heat-check{--c:#ff9a2e;--d:#d9501c;--s:0.78}.heat-check .name{font-family:Bungee,Fredoka,sans-serif}.heat-check .screen{background-image:url(heat-check/screen.webp)}
 .the-claw{--c:#ff7dbb;--d:#c42f80;--s:1}.the-claw .name{font-family:Sniglet,Fredoka,sans-serif}
 .on-the-dot{--c:#4fd8c0;--d:#158a7d;--s:1.05}.on-the-dot .name{font-family:Lilita,Fredoka,sans-serif}.on-the-dot .screen{background-image:url(on-the-dot/screen.webp)}
@@ -173,3 +261,10 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .echo{--c:#1a1226;--d:#6a45c4;--s:1.25}.echo .name{font-family:Neon,Fredoka,sans-serif;color:#fff4dc;-webkit-text-stroke:.4px}.echo .screen{background:#000 url(echo/screen.webp) 0 0/100% 100%}
 .last-light{--c:#ffd98a;--d:#1f5a66;--s:.98}.last-light .name{font-family:Lime,Fredoka,serif}.last-light .screen{background-image:url(last-light/screen.webp)}
 .pull-late{--c:#8fd0ff;--d:#e2380f;--s:.8}.pull-late .name{font-family:Bowl,Fredoka,sans-serif}
+.thin-ice{--c:#cfe6f5;--d:#2c4a66;--s:1.3}.thin-ice .name{font-family:Frost,Fredoka,sans-serif;-webkit-text-stroke:.6px}.thin-ice .screen{background-image:url(thin-ice/screen.webp)}
+.molten{--c:#ffab3d;--d:#1d4a4a;--s:1.1}.molten .name{font-family:Glass,Fredoka,serif}.molten .screen{background-image:url(molten/screen.webp)}
+.dont-flinch{--c:#ff9cc6;--d:#a3231f;--s:.78}.dont-flinch .name{font-family:Chango,Fredoka,sans-serif}.dont-flinch .screen{background-image:url(dont-flinch/screen.webp)}
+.dead-quiet{--c:#e8b04a;--d:#2b1a1a;--s:1}.dead-quiet .name{font-family:Safe,Fredoka,sans-serif}.dead-quiet .screen{background-image:url(dead-quiet/screen.webp)}
+.light-fingers{--c:#8fd3c8;--d:#2d4b8e;--s:1}.light-fingers .name{font-family:Passion,Fredoka,sans-serif}
+.ships-doctor{--c:#e0c08f;--d:#7a2230;--s:1}.ships-doctor .name{font-family:Scurvy,Fredoka,serif}
+.too-close{--c:#a8d46f;--d:#8a4a20;--s:1}.too-close .name{font-family:Snap,Fredoka,sans-serif}

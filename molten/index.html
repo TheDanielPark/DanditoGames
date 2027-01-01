@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Molten</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A glowing blob, a long pipe and a picky customer. Blow it into shape before it cools.">
+<meta property="og:title" content="Molten">
+<meta property="og:description" content="A glowing blob, a long pipe and a picky customer. Blow it into shape before it cools.">
+<meta property="og:image" content="https://thedanielpark.github.io/DanditoGames/molten/share.jpg">
+<meta property="og:url" content="https://thedanielpark.github.io/DanditoGames/molten/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=ba8b7c65">
+</head>
+<body class="home">
+<main id="stage">
+  <canvas id="room" aria-hidden="true"></canvas>
+  <canvas id="glass" aria-label="Hot glass on the end of a pipe"></canvas>
+  <canvas id="lines" aria-hidden="true"></canvas>
+  <div id="hud"><div id="lives" role="img"></div><b id="order">Order 1</b><span id="points">0 points</span></div>
+  <div id="ask" aria-live="polite"><b></b><span></span></div>
+  <div id="banner" aria-live="polite"><b></b><span></span></div>
+  <p id="tip"></p>
+  <div id="foot"><div id="heat" role="img" aria-label="Heat left in the glass"><i></i></div><button id="done" tabindex="-1"><i id="fill"></i><i id="mark"></i><span id="word">Finish</span></button></div>
+  <div id="title"><h1>Molten</h1><p id="line"></p><button id="go" class="main" disabled>Loading</button></div>
+</main>
+<header>
+  <nav>
+    <button id="pause" class="round" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4v16H4zM12 2h4v16h-4z" fill="currentColor"/></svg></button>
+    <button id="scores" class="round" aria-label="Leaderboard"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="leaderboard.js?v=f3785966"></script>
+<script src="all.js?v=3303c974"></script>
+<script src="board.js?v=0a8fa277"></script>
+<script type="module" src="game.js?v=64f2880b"></script>
+</body>
+</html>
