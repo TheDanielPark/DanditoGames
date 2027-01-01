@@ -21,6 +21,7 @@
 @font-face{font-family:Scurvy;src:url(ships-doctor/title.woff2)}
 @font-face{font-family:Snap;src:url(too-close/title.woff2)}
 @font-face{font-family:Ledge;src:url(no-rope/title.woff2)}
+@font-face{font-family:Leash;src:url(walk-the-pack/title.woff2)}
 @font-face{font-family:Heist;src:url(inside-man/title.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1d1030;--cream:#fff4dc;--bulb:#fff2b0}
@@ -195,6 +196,10 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 @keyframes leap{0%,12%{clip-path:inset(0 82% 0 0)}45%,88%{clip-path:inset(0 0 0 0);opacity:1}95%,100%{clip-path:inset(0 0 0 0);opacity:0}}
 @keyframes ledge{0%,42%{transform:scale(1.8);opacity:0}52%{transform:none;opacity:1}64%{transform:scale(1.2)}76%,100%{transform:none}}
 
+/* Walk the Pack: everyone waits, wagging. Four moments of the start screen, side by side, played there and back */
+.pack{inset:0;width:400%;background:url(walk-the-pack/screen.webp) 0 0/100% 100%;animation:pack 2.400s infinite step-end}
+@keyframes pack{0%{transform:none}16.600%{transform:translateX(-25%)}33.300%{transform:translateX(-50%)}50%{transform:translateX(-75%)}66.600%{transform:translateX(-50%)}83.300%{transform:translateX(-25%)}}
+
 /* Play Together: games for two or more phones, in their own part of the arcade */
 #together{scroll-margin-top:14px;position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;width:100%;margin-top:44px}
 #together .sign{background:#4fd8c0}
@@ -242,7 +247,7 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .sleepwalker{--c:#f7e9ae;--d:#7b62d9;--s:.9}.sleepwalker .name{font-family:Drowsy,Fredoka,serif;font-weight:400}
 .dozer{animation:doze 5s infinite ease-in-out}@keyframes doze{0%,100%{transform:translateX(-14px)}50%{transform:translateX(8px)}}
 
-/* rows of two on phones, five from 700px, seven from 1060px; the last row is centered. Play Together: two, three, then six */
+/* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, three, then six */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
   .sign{width:auto;padding:30px 70px 22px}header{margin-block:auto}
@@ -251,9 +256,13 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
   .name{height:54px;font-size:calc(var(--s)*clamp(16px,2.35vw,28px))}.deck{height:56px}.play{font-size:clamp(16px,1.900vw,19px);padding:8px clamp(13px,1.900vw,22px) 9px}
 }
 @media(min-width:1060px){
-  ul{--n:7;--gap:clamp(12px,1.3vw,24px);max-width:1440px}
+  ul{--n:6;--gap:clamp(12px,1.3vw,24px);max-width:1240px}
   .name{font-size:calc(var(--s)*clamp(17px,1.68vw,27px))}
   #together ul{--n:6;max-width:1240px}#together .name{font-size:calc(var(--s)*clamp(17px,1.680vw,27px))}
+}
+@media(min-width:1360px){
+  ul{--n:8;max-width:1640px}
+  .name{font-size:calc(var(--s)*clamp(20px,1.460vw,25px))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}.w3{opacity:1}.beam{transform:rotate(50deg)}.beam img{transform:rotate(-50deg)}.crack{clip-path:none}.screen .knife{opacity:1;transform:rotate(var(--r))}}
 .heat-check{--c:#ff9a2e;--d:#d9501c;--s:0.78}.heat-check .name{font-family:Bungee,Fredoka,sans-serif}.heat-check .screen{background-image:url(heat-check/screen.webp)}
@@ -277,3 +286,4 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .ships-doctor{--c:#e0c08f;--d:#7a2230;--s:1}.ships-doctor .name{font-family:Scurvy,Fredoka,serif}
 .too-close{--c:#a8d46f;--d:#8a4a20;--s:1}.too-close .name{font-family:Snap,Fredoka,sans-serif}
 .no-rope{--c:#ffc21a;--d:#7a2f3f;--s:1}.no-rope .name{font-family:Ledge,Fredoka,sans-serif}.no-rope .screen{background-image:url(no-rope/screen.webp)}
+.walk-the-pack{--c:#9ad7f0;--d:#a5552e;--s:.68}.walk-the-pack .name{font-family:Leash,Fredoka,sans-serif}
