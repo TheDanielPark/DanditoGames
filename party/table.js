@@ -3,6 +3,7 @@
 
    The shared state, so that every phone works out the same screen by itself:
      size         how many can play, 3 to 6
+     minutes      the length of the clock, 1 to 30, once somebody changed it
      p:<id>       a player { name, at (order of joining), c (color), gone }
      round        { r, n, who, odd, first, deal, scores, end }
      phase        { r, vote }     somebody called the vote, or took it back
@@ -21,6 +22,7 @@ const list = (names) => names.length < 2 ? names.join('') : names.slice(0, -1).j
 
 function valid(key, v) {
   if (key === 'size') return whole(v, 3, 6);
+  if (key === 'minutes') return whole(v, 1, 30);
   if (key === 'round' && v === null) return true; // back in the lobby
   if (!v || typeof v !== 'object') return false;
   const [kind, id] = key.split(':');
@@ -86,6 +88,7 @@ function stand() {
   return give(each(others, 1, sharp));
 }
 
+const minutes = (n) => room.get('minutes') ?? GAME.minutes(n); // somebody's pick, or what suits the number of players
 function start(again) {
   const before = stand(), who = players().map((p) => p.id);
   if (who.length < 3) return;
@@ -96,7 +99,7 @@ function start(again) {
   if (!again && before.scores) for (const id of who) scores[id] = before.scores[id] || 0;
   else if (!again && before.round) for (const id of who) scores[id] = before.round.scores[id] || 0;
   room.set('round', { r: newId(), n: again || !before.round ? 1 : before.round.n + 1, who, odd, first, scores,
-    deal: GAME.deal(who.length, before.round?.deal), end: GAME.minutes ? room.now() + GAME.minutes(who.length) * 60e3 : 0 });
+    deal: GAME.deal(who.length, before.round?.deal), end: GAME.minutes ? room.now() + minutes(who.length) * 60e3 : 0 });
 }
 
 /* ---------- the room ---------- */
@@ -161,6 +164,12 @@ function view(name, html) { // only what changed is drawn again, and never while
 const button = (act, label, more = '') => `<button class="b" data-do="${act}" ${more}>${label}</button>`;
 const sizes = (now, least, act) => `<div class="sizes" role="group" aria-label="How many players">${[3, 4, 5, 6].map((n) => `<button data-do="${act}" data-v="${n}" aria-pressed="${n === now}" ${n < least ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
 
+const clockPicker = () => {
+  if (!GAME.minutes) return '';
+  const now = minutes(room.get('size')), step = (by, label) => `<button data-do="minutes" data-v="${by}" aria-label="${Math.abs(by)} ${Math.abs(by) === 1 ? 'minute' : 'minutes'} ${by < 0 ? 'less' : 'more'}" ${now === (by < 0 ? 1 : 30) ? 'disabled' : ''}>${label}</button>`;
+  return `<h2>Time to talk</h2><div class="sizes time" role="group" aria-label="Time to talk">${step(-5, '−5')}${step(-1, '−1')}<p role="status"><b>${now}</b> min</p>${step(1, '+1')}${step(5, '+5')}</div>`;
+};
+
 let want = 4;
 function home(note = '') {
   history.replaceState(null, '', location.pathname);
@@ -220,7 +229,7 @@ function lobby() {
   const now = players(), size = room.get('size'), short = size - now.length;
   view('lobby', `<p class="lead">Your code</p><p class="big">${room.code}</p>${button('share', 'Send invite link').replace('"b"', '"b plain"')}
     <ul class="seats">${now.map((p) => seat(p.id, p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`)).join('')}${'<li class="free"><b>Free place</b></li>'.repeat(short)}</ul>
-    <h2>Players</h2>${sizes(size, now.length, 'size')}
+    <h2>Players</h2>${sizes(size, now.length, 'size')}${clockPicker()}
     ${button('start', short ? `Waiting for ${short} more` : 'Deal the cards', short ? 'disabled' : '')}
     <p class="small">${short && now.length >= 3 ? `To play with ${now.length}, pick ${now.length} above.` : 'Anyone can start once every place is taken.'}</p>`);
 }
@@ -268,7 +277,7 @@ const help = () => sheet('help', `<h2>How to play</h2>${GAME.help}${button('clos
 function people() {
   const now = players();
   sheet('room', `<h2>Room ${room.code}</h2><ul class="seats">${now.map((p) => seat(p.id, p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`)).join('')}</ul>
-    <h3>Players</h3>${sizes(room.get('size') || 3, now.length, 'size')}<p class="small">Someone new joins from the next round.</p>
+    <h3>Players</h3>${sizes(room.get('size') || 3, now.length, 'size')}${clockPicker()}<p class="small">${GAME.minutes ? 'New players and a new time count from the next round.' : 'Someone new joins from the next round.'}</p>
     ${button('share', 'Send invite link')}${button('leave', 'Leave the room').replace('"b"', '"b plain"')}${button('close', 'Close').replace('"b"', '"b plain"')}`);
 }
 function know(s) {
@@ -284,6 +293,10 @@ const DO = {
   back: () => { const old = read(sessionStorage, GAME.key) || read(localStorage, GAME.key); const state = {}; for (const [k, e] of Object.entries(old.state || {})) if (Array.isArray(e) && valid(k, e[0])) state[k] = e; enter(old.code, { id: old.id, ahead: old.ahead, state }); },
   home: () => home(), leave, close, sit: () => { removed = false; sit(); draw(); },
   size: (v) => { if (+v >= players().length) room.set('size', +v); if (!$('over').hidden) people(); },
+  minutes: (by) => {
+    room.set('minutes', Math.min(30, Math.max(1, minutes(room.get('size')) + +by)));
+    if (!$('over').hidden) { const at = $('over').scrollTop; people(); $('over').scrollTop = at; $('over').querySelector(`[data-do=minutes][data-v="${by}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+  },
   out: (id) => { if (person(id) && !room.awake(id)) room.set('p:' + id, { ...person(id), gone: true }); if (!$('over').hidden) people(); },
   share: async (_, b) => {
     const url = location.origin + location.pathname + '#' + room.code, word = b.textContent, tell = (w) => { b.textContent = w; setTimeout(() => { b.textContent = word; }, 2000); };

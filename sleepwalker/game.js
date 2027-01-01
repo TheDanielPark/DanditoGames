@@ -11,7 +11,7 @@ const GAME = {
     <h3>Each round</h3><p>Hold your card to see the place and who you are there, or to find out that you’re the sleepwalker. Keep it hidden.</p>
     <p>One player asks anyone a question, like “Would you bring your kids here?” Whoever answers asks the next one, but not the person who just asked them. Everything is out loud.</p>
     <h3>Good questions</h3><p>Show that you know the place without naming it. If you’re the sleepwalker, answer with confidence and listen. The list has every place it could be, and a tap crosses one off, only on your phone.</p>
-    <h3>The vote</h3><p>It starts when the clock runs out, or earlier if someone taps Vote now. Most votes is accused.</p>
+    <h3>The vote</h3><p>It starts when the clock runs out (pick 1 to 30 minutes before you start), or earlier if someone taps Vote now. Most votes is accused.</p>
     <h3>Points</h3><p>Catch the sleepwalker, and everyone else gets 1 point. Catch nobody, or the wrong person, and the sleepwalker gets 2. Voting for the sleepwalker always gets you 1 extra.</p>
     <p>Before the vote, the sleepwalker can stop the round and name the place: 3 points if it’s right, but 1 for everyone else if it’s wrong. First to 5 wins.</p>
     <h3>Playing</h3><p>3 to 6 players, each on their own phone, in one room or on a call. It’s fine if your phone locks.</p>`,
