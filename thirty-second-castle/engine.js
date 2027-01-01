@@ -152,8 +152,12 @@ class Field {
     this.shot.body.setLinearVelocity({ x: dir * Math.cos(angle) * speed, y: Math.sin(angle) * speed });
     this.shot.body.setAngularVelocity(-dir * 2.2);
   }
+  /* Where a thing was one step ago. The picture is drawn in between the two, since screens and steps never quite keep time */
+  mark(o) { const p = o.body.getPosition(); o.x0 = p.x; o.y0 = p.y; o.a0 = o.body.getAngle(); }
+  seen(o, part) { const p = o.body.getPosition(), a = o.body.getAngle(); return o.x0 === undefined || part >= 1 ? { x: p.x, y: p.y, a } : { x: o.x0 + (p.x - o.x0) * part, y: o.y0 + (p.y - o.y0) * part, a: o.a0 + (a - o.a0) * part }; }
   endShot() { if (this.shot) { this.world.destroyBody(this.shot.body); this.shot = null; } }
   step(dt = 1 / 60) {
+    for (const o of this.pieces) this.mark(o); for (const o of this.kings) this.mark(o); if (this.shot) this.mark(this.shot);
     this.steps++;
     if (this.shot) {
       const b = this.shot.body, p = b.getPosition();

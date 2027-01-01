@@ -12,7 +12,7 @@ const HOME = { P: [[0,3,-10996,1595,0],[0,11,-9009,1665,0],[0,5,-13538,1395,0],[
 let mode = 'home'; // home, net (two phones) or cpu
 let phase = 'home'; // home, build, built (waiting for the other castle), aim, shot, held (shot done, waiting for word of it), over
 let me = 0, G = null, R = null, field = new Field(HOME), left = [], turned = [], mine = null, botCastle = null;
-let hold = null, pull = null, pick = 'turnip', arm = [0, 0], flash = null, lastPath = [[], []], path = [], bits = [], fading = [], timers = [];
+let hold = null, pull = null, pick = 'turnip', arm = [0, 0], armSeen = 0, flash = null, lastPath = [[], []], path = [], bits = [], fading = [], timers = [];
 let view = { x: 0, y: 4, s: 12 }, aimAt = null, W = 0, H = 0, acc = 0, ticked = 0, endAt = null;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const names = () => (mode === 'cpu' ? ['You', 'Computer'] : me ? ['Them', 'You'] : ['You', 'Them']);
@@ -112,7 +112,7 @@ function war(r) { // both castles stand
   const first = !R; R = r; phase = 'aim'; pull = null; path = []; field = new Field(R); field.onHit = thud; hold = null; $('clock').hidden = $('done').hidden = $('spin').hidden = true;
   if (R.fell >= 0) return ended();
   const who = turnOf(R.n), A = R.A[me].map((k) => LIST[k]); if (!A.includes(pick)) pick = heaviest(A);
-  aimAt = frame(); hud(); tray(); hint();
+  aimAt = frame(); hud(); tray(); hint(); stitchAhead();
   const hard = shotsBy(who, R.n) === RULES.angry && turnOf(R.n) === G.first ? 'From now on every shot hits harder' : '';
   if (who === me) { say('Your shot', hard || (R.n < 2 ? 'Pull back anywhere, then let go' : '')); if (!first) sound.yours(); } else { say(mode === 'cpu' ? 'The computer aims' : 'They’re aiming', hard); if (mode === 'cpu') botTurn(); }
   if (first) sound.horn(); wake();
@@ -165,15 +165,18 @@ const close = (i) => { const s = Math.min(W / 11, H / 9.5); return { x: field.cx
 /* The fallen king, wherever he ended up, with his castle still in sight */
 const fallenView = () => { const c = close(R.fell), x = R.K[R.fell][0] / 1000; return { ...c, x: Math.max(Math.min(c.x, x + 4), x - 4) }; };
 const tall = () => H > W * 1.05 && (phase === 'aim' || phase === 'held');
+/* How far the screen is between two steps of the physics */
+const part = () => (phase === 'shot' || phase === 'build' || phase === 'built' ? Math.min(1, acc * 60) : 1);
 function scene() {
+  const now = part();
   const shot = field.shot, things = [], cats = [];
-  for (const o of field.pieces) { if (phase === 'build' && o.owner !== me) continue; const p = o.body.getPosition(), g = o.glide || { x: 0, y: 0 }; things.push({ kind: o.kind, x: p.x + g.x, y: p.y + g.y, a: o.body.getAngle() }); }
-  if (shot) { const p = shot.body.getPosition(); things.push({ kind: shot.kind, x: p.x, y: p.y, a: shot.body.getAngle() }); }
+  for (const o of field.pieces) { if (phase === 'build' && o.owner !== me) continue; const p = field.seen(o, now), g = o.glide; things.push({ kind: o.kind, x: g ? p.x + g.x : p.x, y: g ? p.y + g.y : p.y, a: p.a }); }
+  if (shot) things.push({ kind: shot.kind, ...field.seen(shot, now) });
   for (const f of fading) things.push({ ...f, y: f.y + f.t * 1.6, al: 1 - f.t });
   if (hold && hold.moved) { if (hold.land) things.push({ kind: hold.kind, x: hold.land.x, y: hold.land.y, a: hold.a, al: 0.5 }); things.push({ kind: hold.kind, x: hold.x, y: hold.y, a: hold.a, al: 0.95 }); }
   else if (hold && hold.slot == null) things.push({ kind: hold.kind, x: hold.x, y: hold.y, a: hold.a });
-  const kings = field.kings.map((k, i) => { const p = k.body.getPosition(), a = k.body.getAngle(); const danger = Math.abs(a) > 0.12 || (shot && !shot.hit && shot.by !== i && (i ? shot.body.getPosition().x > 0 : shot.body.getPosition().x < 0)); return { who: i, x: p.x, y: p.y, a, mood: k.fallen || Math.abs(a) > RULES.tip ? 'fallen' : danger ? 'worried' : 'calm' }; });
-  if (phase !== 'build' && phase !== 'built') for (const i of [0, 1]) { const now = phase === 'aim' && turnOf(R.n) === i; cats.push({ who: i, arm: now ? 0.35 + arm[i] * 0.65 : 0, load: now ? (i === me ? pick : mode === 'cpu' ? botLoad : theirLoad) : null }); }
+  const kings = field.kings.map((k, i) => { const { x, y, a } = field.seen(k, now); const danger = Math.abs(a) > 0.12 || (shot && !shot.hit && shot.by !== i && (i ? shot.body.getPosition().x > 0 : shot.body.getPosition().x < 0)); return { who: i, x, y, a, mood: k.fallen || Math.abs(a) > RULES.tip ? 'fallen' : danger ? 'worried' : 'calm' }; });
+  if (phase !== 'build' && phase !== 'built') for (const i of [0, 1]) { const up = phase === 'aim' && turnOf(R.n) === i; cats.push({ who: i, arm: up ? 0.35 + (i === me ? arm[i] : armSeen) * 0.65 : 0, load: up ? (i === me ? pick : mode === 'cpu' ? botLoad : theirLoad) : null }); }
   const trails = []; if (path.length) trails.push({ dots: path, color: WOOL.ink, al: 0.45 });
   if (phase === 'aim' && turnOf(R.n) === me) {
     if (lastPath[me].length) trails.push({ dots: lastPath[me], color: TEAM[me], al: 0.4 });
@@ -182,8 +185,8 @@ function scene() {
   return { things, kings, cats, bits, trails, wind: G && R ? windOf(G.seed, R.n) : 0.9 };
 }
 function paint() {
-  const c = $('view'), d = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
-  const g = c.getContext('2d'), sc = scene(); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; paintWorld(g, W, H, view, sc);
+  const c = $('view'), d = Math.min(sharp, devicePixelRatio || 1); if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+  const g = c.getContext('2d'), sc = scene(); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'medium'; paintWorld(g, W, H, view, sc);
   if (tall() && view.s < W / 26) { // on a phone held upright there's room above for a closer look at the castle to hit
     const i = 1 - turnOf(R.n), top = $('big').offsetTop + $('big').offsetHeight + 12, h = Math.min(W * 0.58, H / 2 - (6.5 - view.y) * view.s - top), w = Math.min(W - 28, h * 1.45), s = Math.min(w / 9, h / 6.2);
     // it makes room when the dots of a steep throw would run behind it
@@ -225,14 +228,34 @@ function tick(dt) {
       const did = field.play(); if (field.shot && !field.shot.hit && field.steps % 5 === 0) { const p = field.shot.body.getPosition(); path.push({ x: p.x, y: p.y, r: 1.8 }); }
       if (did === 'crumble') { const p = field.spent; if (Math.abs(p.x) < 30) { burst(p.x, p.y, [WOOL.brown, WOOL.bone, WOOL.gold], 14); sound.put('wood'); } } else if (did === 'done') { settled(); break; }
     }
-    if (phase === 'shot') { const p = s?.body.getPosition(); aimAt = s && field.shot && !s.hit ? (() => { const k = Math.min(W / 17, H / 11); return { x: p.x, y: Math.max(p.y, H / 2 / k - 2.4), s: k }; })() : close(field.fell >= 0 ? field.fell : p ? (p.x > 0 ? 1 : 0) : view.x > 0 ? 1 : 0); }
+    if (phase === 'shot') { const p = s?.body.getPosition() && field.seen(s, part()); aimAt = s && field.shot && !s.hit ? (() => { const k = Math.min(W / 17, H / 11); return { x: p.x, y: Math.max(p.y, H / 2 / k - 2.4), s: k }; })() : close(field.fell >= 0 ? field.fell : p ? (p.x > 0 ? 1 : 0) : view.x > 0 ? 1 : 0); }
   }
+  if (phase === 'aim') { const gap = arm[1 - me] - armSeen; if (Math.abs(gap) > 0.004) { armSeen += gap * (1 - Math.exp(-dt * 9)); more = true; } else armSeen = arm[1 - me]; } else armSeen = 0;
   bits = bits.filter((b) => { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy -= 12 * dt; b.a += dt * 6; return b.life > 0; }); fading = fading.filter((f) => (f.t += dt * 1.3) < 1);
   if (aimAt) { const k = 1 - Math.exp(-dt * (phase === 'shot' ? 5 : 4)); for (const q of ['x', 'y', 's']) view[q] += (aimAt[q] - view[q]) * k; if (Math.abs(aimAt.x - view.x) * view.s < 0.4 && Math.abs(aimAt.y - view.y) * view.s < 0.4 && Math.abs(aimAt.s / view.s - 1) < 0.002) { view = { ...aimAt }; aimAt = null; } else more = true; }
   return more || bits.length || fading.length || field.pieces.some((o) => o.glide);
 }
+/* Stitches every picture the next shot can need, a few at a time while someone aims, so none is made in mid-flight */
+let ahead = 0;
+function stitchAhead() {
+  clearTimeout(ahead); const jobs = [];
+  for (const big of [99, 1]) {
+    for (const k of new Set(['turnip', ...R.P.map((r) => LIST[r[1]]), ...R.A.flat().map((n) => LIST[n])])) jobs.push(() => pieceImg(k, big));
+    for (const i of [0, 1]) for (const mood of ['calm', 'worried', 'fallen']) jobs.push(() => kingImg(i, mood, big));
+    jobs.push(() => pic('floor', drawFloor, 780, 90, big));
+  }
+  const some = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 5) jobs.shift()(); if (jobs.length) ahead = setTimeout(some, 30); };
+  ahead = setTimeout(some, 60);
+}
+/* A phone that can't keep up gets a slightly coarser picture instead of a stuttering one */
+let sharp = 2, slowFrames = 0, countedFrames = 0;
+function watchSpeed(gap) {
+  if (phase !== 'shot' || gap > 250) return;
+  countedFrames++; if (gap > 24) slowFrames++;
+  if (countedFrames >= 45) { if (slowFrames > 14 && sharp > 1) sharp -= 0.5; countedFrames = slowFrames = 0; }
+}
 let raf = 0, last = 0;
-function loop(now) { raf = 0; const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now; const more = tick(dt); paint(); if (more && !document.hidden) wake(true); }
+function loop(now) { raf = 0; watchSpeed(now - last); const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now; const more = tick(dt); paint(); if (more && !document.hidden) wake(true); }
 function wake(on) { if (raf) return; if (!on) last = performance.now() - 16; raf = requestAnimationFrame(loop); }
 function size() { W = $('stage').clientWidth; H = $('stage').clientHeight; if (!W || !H) return; if (phase !== 'shot') { view = phase === 'over' ? fallenView() : frame(); aimAt = null; } wake(); }
 new ResizeObserver(size).observe($('stage'));
@@ -337,8 +360,12 @@ function look(l) {
   const trouble = l.status !== 'linked' ? (WORDS[l.status] || WORDS.connecting)(l) : ''; $('wait').hidden = !trouble; text($('waitword'), trouble);
   if ($('foot')) text($('foot'), trouble ? '' : l.get('again-' + l.role) === g.m ? 'Waiting for the other player' : l.get('again-' + other(l.role)) === g.m ? 'The other player wants a rematch' : '');
   const all = JSON.stringify([l.peer, l.state]);
-  if (all !== saved) { saved = all; const game = { code: l.code, role: l.role, id: l.id, peer: l.peer, state: l.state, at: Date.now() }; write(sessionStorage, KEY, game); write(localStorage, KEY, game); }
+  if (all !== saved) { saved = all; saveSoon ||= setTimeout(keepGame, 400); }
 }
+/* Saving can hold up the picture for a moment, so never right when a shot is fired */
+let saveSoon = 0;
+function keepGame() { clearTimeout(saveSoon); saveSoon = 0; const l = link; if (!l || l.closed) return; const game = { code: l.code, role: l.role, id: l.id, peer: l.peer, state: l.state, at: Date.now() }; write(sessionStorage, KEY, game); write(localStorage, KEY, game); }
+addEventListener('pagehide', () => saveSoon && keepGame());
 async function awake() { try { if (mode !== 'home' && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch {} }
 
 /* ---------- cards ---------- */

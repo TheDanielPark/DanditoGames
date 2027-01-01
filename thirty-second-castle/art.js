@@ -76,7 +76,10 @@ function paintWorld(g, W, H, view, scene) {
   // the ground, with a border of triangles like the edge of a wall hanging
   const gy = Y(0); g.fillStyle = WOOL.green; g.fillRect(0, gy, W, H - gy); g.fillStyle = WOOL.ink; g.fillRect(0, gy - 1.5, W, 3);
   const bw = Math.max(13, s * 0.55), by = gy + Math.max(6, s * 0.28); g.fillStyle = WOOL.linen; g.fillRect(0, by, W, H - by);
-  for (let i = Math.floor((view.x * s - W / 2) / bw) - 1, x; (x = i * bw - view.x * s + W / 2) < W + bw; i++) { g.fillStyle = [WOOL.red, WOOL.gold, WOOL.blue, WOOL.gold][((i % 4) + 4) % 4]; g.beginPath(); g.moveTo(x, by + bw); g.lineTo(x + bw / 2, by + 3); g.lineTo(x + bw, by + bw); g.fill(); }
+  const from = Math.floor((view.x * s - W / 2) / bw) - 1;
+  for (const [k, step, color] of [[0, 4, WOOL.red], [1, 2, WOOL.gold], [2, 4, WOOL.blue]]) { // one shape for each color
+    g.fillStyle = color; g.beginPath(); for (let i = from + ((((k - from) % step) + step) % step), x; (x = i * bw - view.x * s + W / 2) < W + bw; i += step) { g.moveTo(x, by + bw); g.lineTo(x + bw / 2, by + 3); g.lineTo(x + bw, by + bw); } g.fill();
+  }
   g.fillStyle = WOOL.ink; g.fillRect(0, by, W, 2); g.fillRect(0, by + bw, W, 2.5);
   const floor = pic('floor', drawFloor, 780, 90, s);
   for (const i of [0, 1]) { const x = i ? RULES.side : -RULES.side; put(floor, x, RULES.floor / 2); flag(g, X(x + (i ? 1 : -1) * 4.5), gy, s, TEAM[i], scene.wind || 0); }
@@ -89,7 +92,7 @@ function paintWorld(g, W, H, view, scene) {
 function hill(g, W, X, Y, high, f, off, color, s) {
   g.fillStyle = color; g.beginPath(); g.moveTo(0, Y(0));
   for (let x = 0; x <= W + 12; x += 12) { const m = (x - X(0)) / s; g.lineTo(x, Y(high + Math.sin(m * f + off) * high * 0.55 + Math.sin(m * f * 2.3 + off) * 0.3)); }
-  g.lineTo(W + 12, Y(0)); g.fill(); g.strokeStyle = tone(color, -34); g.lineWidth = 2; g.setLineDash([7, 4]); g.stroke(); g.setLineDash([]);
+  g.lineTo(W + 12, Y(0)); g.fill(); g.strokeStyle = tone(color, -34); g.lineWidth = 2; g.stroke();
 }
 function drawSun(g) { let d = ''; for (let i = 0; i < 14; i++) { const a = (i * Math.PI) / 7, b = a + 0.16, c = a - 0.16; d += `M${Math.cos(c) * 100} ${Math.sin(c) * 100}L${Math.cos(a) * (i % 2 ? 150 : 182)} ${Math.sin(a) * (i % 2 ? 150 : 182)}L${Math.cos(b) * 100} ${Math.sin(b) * 100}Z`; } wool(g, WOOL.rust, d, { line: 5 }); wool(g, WOOL.gold, disc(0, 0, 88), { line: 7 }); thread(g, WOOL.ink, 'M-34-16q10-9 20 0M14-16q10-9 20 0M-26 24Q0 48 26 24M0-6L-8 12H2', 6); }
 function drawCloud(g) { wool(g, WOOL.bone, 'M-170 50Q-200 0-140-10-130-60-70-50-30-90 24-56 70-80 100-34 180-40 176 20 190 50 160 54Z', { edge: WOOL.sea }); thread(g, WOOL.sea, 'M-110 16q24-26 48 0t48 0 48 0 48 0', 5); }
