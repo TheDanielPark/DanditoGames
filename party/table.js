@@ -4,6 +4,7 @@
    The shared state, so that every phone works out the same screen by itself:
      size         how many can play, 3 to 6
      minutes      the length of the clock, 1 to 30, once somebody changed it
+     list         which of GAME.lists is played, from 0
      p:<id>       a player { name, at (order of joining), c (color), gone }
      round        { r, n, who, odd, first, deal, scores, end }
      phase        { r, vote }     somebody called the vote, or took it back
@@ -22,6 +23,7 @@ const list = (names) => names.length < 2 ? names.join('') : names.slice(0, -1).j
 
 function valid(key, v) {
   if (key === 'size') return whole(v, 3, 6);
+  if (key === 'list') return !!GAME.lists && whole(v, 0, GAME.lists.length - 1);
   if (key === 'minutes') return whole(v, 1, 30);
   if (key === 'round' && v === null) return true; // back in the lobby
   if (!v || typeof v !== 'object') return false;
@@ -164,6 +166,11 @@ function view(name, html) { // only what changed is drawn again, and never while
 const button = (act, label, more = '') => `<button class="b" data-do="${act}" ${more}>${label}</button>`;
 const sizes = (now, least, act) => `<div class="sizes" role="group" aria-label="How many players">${[3, 4, 5, 6].map((n) => `<button data-do="${act}" data-v="${n}" aria-pressed="${n === now}" ${n < least ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
 
+const listPicker = () => {
+  if (!GAME.lists) return '';
+  const now = room.get('list') ?? 0, [name, all] = GAME.lists[now];
+  return `<h2>List of places</h2><div class="sizes five" role="group" aria-label="List of places">${GAME.lists.map(([n], i) => `<button data-do="list" data-v="${i}" aria-pressed="${i === now}" aria-label="List ${i + 1}, ${n}">${i + 1}</button>`).join('')}</div><p class="small"><b>${esc(name)}:</b> ${esc(all.slice(0, 3).join(', '))} and ${all.length - 3} more</p>`;
+};
 const clockPicker = () => {
   if (!GAME.minutes) return '';
   const now = minutes(room.get('size')), step = (by, label) => `<button data-do="minutes" data-v="${by}" aria-label="${Math.abs(by)} ${Math.abs(by) === 1 ? 'minute' : 'minutes'} ${by < 0 ? 'less' : 'more'}" ${now === (by < 0 ? 1 : 30) ? 'disabled' : ''}>${label}</button>`;
@@ -229,7 +236,7 @@ function lobby() {
   const now = players(), size = room.get('size'), short = size - now.length;
   view('lobby', `<p class="lead">Your code</p><p class="big">${room.code}</p>${button('share', 'Send invite link').replace('"b"', '"b plain"')}
     <ul class="seats">${now.map((p) => seat(p.id, p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`)).join('')}${'<li class="free"><b>Free place</b></li>'.repeat(short)}</ul>
-    <h2>Players</h2>${sizes(size, now.length, 'size')}${clockPicker()}
+    <h2>Players</h2>${sizes(size, now.length, 'size')}${clockPicker()}${listPicker()}
     ${button('start', short ? `Waiting for ${short} more` : 'Deal the cards', short ? 'disabled' : '')}
     <p class="small">${short && now.length >= 3 ? `To play with ${now.length}, pick ${now.length} above.` : 'Anyone can start once every place is taken.'}</p>`);
 }
@@ -277,7 +284,7 @@ const help = () => sheet('help', `<h2>How to play</h2>${GAME.help}${button('clos
 function people() {
   const now = players();
   sheet('room', `<h2>Room ${room.code}</h2><ul class="seats">${now.map((p) => seat(p.id, p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`)).join('')}</ul>
-    <h3>Players</h3>${sizes(room.get('size') || 3, now.length, 'size')}${clockPicker()}<p class="small">${GAME.minutes ? 'New players and a new time count from the next round.' : 'Someone new joins from the next round.'}</p>
+    <h3>Players</h3>${sizes(room.get('size') || 3, now.length, 'size')}${clockPicker()}${listPicker()}<p class="small">${GAME.minutes ? 'New players, a new time and a new list count from the next round.' : 'Someone new joins from the next round.'}</p>
     ${button('share', 'Send invite link')}${button('leave', 'Leave the room').replace('"b"', '"b plain"')}${button('close', 'Close').replace('"b"', '"b plain"')}`);
 }
 function know(s) {
@@ -286,6 +293,11 @@ function know(s) {
 }
 
 /* ---------- taps ---------- */
+function again(act, v) { // the room's card shows the new pick, and the tapped button keeps its place
+  if ($('over').hidden) return;
+  const at = $('over').scrollTop; people(); $('over').scrollTop = at;
+  $('over').querySelector(`[data-do=${act}][data-v="${v}"]:not(:disabled)`)?.focus({ preventScroll: true });
+}
 const DO = {
   want: (v) => { const name = $('name').value, typed = $('typed').value; want = +v; home(); $('name').value = name; $('typed').value = typed; document.querySelector(`[data-do=want][data-v="${v}"]`).focus(); },
   open: () => named() && enter(newCode(), { size: want }),
@@ -295,8 +307,9 @@ const DO = {
   size: (v) => { if (+v >= players().length) room.set('size', +v); if (!$('over').hidden) people(); },
   minutes: (by) => {
     room.set('minutes', Math.min(30, Math.max(1, minutes(room.get('size')) + +by)));
-    if (!$('over').hidden) { const at = $('over').scrollTop; people(); $('over').scrollTop = at; $('over').querySelector(`[data-do=minutes][data-v="${by}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+    again('minutes', by);
   },
+  list: (v) => { room.set('list', +v); again('list', v); },
   out: (id) => { if (person(id) && !room.awake(id)) room.set('p:' + id, { ...person(id), gone: true }); if (!$('over').hidden) people(); },
   share: async (_, b) => {
     const url = location.origin + location.pathname + '#' + room.code, word = b.textContent, tell = (w) => { b.textContent = w; setTimeout(() => { b.textContent = word; }, 2000); };

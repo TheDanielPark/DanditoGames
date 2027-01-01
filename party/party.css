@@ -35,7 +35,7 @@ main.in{animation:in .28s ease-out}@keyframes in{from{opacity:0;transform:transl
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .sizes button{height:54px;border:2px solid var(--ink);border-radius:var(--round);background:none;font-weight:800;font-size:22px}
 .sizes button[aria-pressed=true]{background:var(--ink);color:var(--wall)}.sizes button:disabled{opacity:.35}
-.time{grid-template-columns:1fr 1fr 1.5fr 1fr 1fr;align-items:center;gap:8px}.time p{white-space:nowrap;text-align:center}.sheet .time{margin-top:-4px}.sheet h2:not(:first-child){font-size:22px}@media(max-width:350px){header{gap:4px;padding-inline:8px}header .back{margin-right:0!important}#code{padding:0 10px;gap:5px}}.time b{font-size:28px}
+.five{grid-template-columns:repeat(5,1fr)}.time{grid-template-columns:1fr 1fr 1.5fr 1fr 1fr;align-items:center;gap:8px}.time p{white-space:nowrap;text-align:center}.sheet .time{margin-top:-4px}.sheet h2:not(:first-child){font-size:22px}@media(max-width:350px){header{gap:4px;padding-inline:8px}header .back{margin-right:0!important}#code{padding:0 10px;gap:5px}}.time b{font-size:28px}
 .big{font-size:min(22vw,92px);letter-spacing:.06em;margin:-8px -.06em -2px 0}
 
 .seats,.faces,.scores{list-style:none}
