@@ -20,7 +20,6 @@
 @font-face{font-family:Passion;src:url(light-fingers/disp.woff2)}
 @font-face{font-family:Scurvy;src:url(ships-doctor/title.woff2)}
 @font-face{font-family:Snap;src:url(too-close/title.woff2)}
-@font-face{font-family:Ledge;src:url(no-rope/title.woff2)}
 @font-face{font-family:Leash;src:url(walk-the-pack/title.woff2)}
 @font-face{font-family:Heist;src:url(inside-man/title.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -189,13 +188,6 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .sway{inset:-9%;background:url(ships-doctor/screen.webp) 0 0/100% 100%;animation:sway 5s infinite alternate ease-in-out}
 @keyframes sway{from{transform:translateX(-2.500%) rotate(-4deg)}to{transform:translateX(2.500%) rotate(4deg)}}
 
-/* No Rope: the dots show the next leap, and the ring lands on the hold */
-.leap{inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 .6cqw #3b1c36)}
-.leap path{stroke-width:3;stroke-dasharray:0 8}.leap circle{stroke-width:1.4}
-.leap{animation:leap 4s infinite}.leap circle{transform-origin:74px 31px;animation:ledge 4s infinite}
-@keyframes leap{0%,12%{clip-path:inset(0 82% 0 0)}45%,88%{clip-path:inset(0 0 0 0);opacity:1}95%,100%{clip-path:inset(0 0 0 0);opacity:0}}
-@keyframes ledge{0%,42%{transform:scale(1.8);opacity:0}52%{transform:none;opacity:1}64%{transform:scale(1.2)}76%,100%{transform:none}}
-
 /* Walk the Pack: everyone waits, wagging. Four moments of the start screen, side by side, played there and back */
 .pack{inset:0;width:400%;background:url(walk-the-pack/screen.webp) 0 0/100% 100%;animation:pack 2.400s infinite step-end}
 @keyframes pack{0%{transform:none}16.600%{transform:translateX(-25%)}33.300%{transform:translateX(-50%)}50%{transform:translateX(-75%)}66.600%{transform:translateX(-50%)}83.300%{transform:translateX(-25%)}}
@@ -285,5 +277,4 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .light-fingers{--c:#8fd3c8;--d:#2d4b8e;--s:1}.light-fingers .name{font-family:Passion,Fredoka,sans-serif}
 .ships-doctor{--c:#e0c08f;--d:#7a2230;--s:1}.ships-doctor .name{font-family:Scurvy,Fredoka,serif}
 .too-close{--c:#a8d46f;--d:#8a4a20;--s:1}.too-close .name{font-family:Snap,Fredoka,sans-serif}
-.no-rope{--c:#ffc21a;--d:#7a2f3f;--s:1}.no-rope .name{font-family:Ledge,Fredoka,sans-serif}.no-rope .screen{background-image:url(no-rope/screen.webp)}
 .walk-the-pack{--c:#9ad7f0;--d:#a5552e;--s:.68}.walk-the-pack .name{font-family:Leash,Fredoka,sans-serif}
