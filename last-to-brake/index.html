@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Not released yet: no other page links to it, and search engines are asked to leave it out -->
+<meta name="robots" content="noindex,nofollow">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Last to Brake</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Two cars, thick fog and a cliff somewhere ahead. Hold to drive, let go to brake, and stop closer to the edge than the other car.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=b706981c">
+<link rel="modulepreload" href="three.js?v=ce5a5f9d">
+<link rel="modulepreload" href="engine.js?v=c140c6e5">
+<link rel="modulepreload" href="sound.js?v=23275ee8">
+<link rel="modulepreload" href="scene.js?v=cd25c9f8">
+</head>
+<body class="home">
+<canvas id="view" aria-label="Two cars driving side by side in fog"></canvas>
+<header><nav>
+  <button id="scores" class="round" aria-label="Closest stops"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
+  <button id="help" class="round" aria-label="How to play">?</button>
+  <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
+</nav></header>
+<main id="title">
+  <h1>Last to Brake</h1>
+  <div class="picks"><p id="record"></p><button id="phones" class="main">Two phones</button><button id="pair">Two players, one phone</button><button id="cpu">Against the computer</button></div>
+</main>
+<div id="score"><div class="side"><b id="n0">Red</b><span class="pips" id="p0"></span></div><div class="side"><b id="n1">Blue</b><span class="pips" id="p1"></span></div></div>
+<div id="big" aria-live="polite"></div>
+<div class="tag" id="tag0" hidden></div><div class="tag" id="tag1" hidden></div>
+<div id="pads">
+  <div class="half"><button class="horn" id="h0">Honk</button><button class="pad" id="b0"><span></span><small></small></button></div>
+  <div class="half"><button class="horn" id="h1">Honk</button><button class="pad" id="b1"><span></span><small></small></button></div>
+</div>
+<div id="wait" hidden><p id="waitword" role="status"></p><button id="waitleave">Leave this game</button></div>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="online.js?v=221603a8"></script>
+<script src="link.js?v=c47859c4"></script>
+<script src="leaderboard.js?v=c40fba9c"></script>
+<script src="all.js?v=0fe59e53"></script>
+<script src="board.js?v=88794826"></script>
+<script type="module" src="game.js?v=36fbf5fa"></script>
+</body>
+</html>

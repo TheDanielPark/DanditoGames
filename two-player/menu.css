@@ -14,3 +14,12 @@ main{flex:1}ul{margin-top:auto}
 .thief{transform-origin:80px 304px;animation:duck 4s infinite ease-in-out}
 @keyframes ray{0%{opacity:1}50%{opacity:.12}}
 @keyframes duck{0%,40%,100%{transform:none}50%,88%{transform:scale(1.04,.8)}}
+
+/* Last to Brake: red stops early, blue stops with its nose over the edge */
+@font-face{font-family:Roadsign;font-weight:600 900;src:url(../last-to-brake/overpass.woff2)}
+.last-to-brake{--c:#ffcb05;--d:#3b4043;--s:.84}.last-to-brake .name{font-family:Roadsign,Fredoka,sans-serif;font-weight:900;letter-spacing:-.02em;padding-top:3px}
+.near{transform:translate(18px,92px);animation:near 5s infinite}.far{transform:translate(96px,84px);animation:far 5s infinite}
+.mist{opacity:.6;animation:mist 9s infinite alternate ease-in-out}
+@keyframes near{0%{transform:translate(-130px,92px);animation-timing-function:cubic-bezier(.2,.5,.4,1)}30%,92%{transform:translate(18px,92px);opacity:1}97%{transform:translate(18px,92px);opacity:0}100%{transform:translate(-130px,92px);opacity:0}}
+@keyframes far{0%{transform:translate(-130px,84px);animation-timing-function:cubic-bezier(.3,.5,.3,1)}42%{transform:translate(98px,84px)}46%{transform:translate(98px,84px) rotate(2deg)}50%,92%{transform:translate(96px,84px);opacity:1}97%{transform:translate(96px,84px);opacity:0}100%{transform:translate(-130px,84px);opacity:0}}
+@keyframes mist{from{transform:translateX(-30px)}to{transform:translateX(50px)}}
