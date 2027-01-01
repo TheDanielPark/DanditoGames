@@ -1,0 +1,12 @@
+/* A fish counter: crushed ice, white tile, and the red of a crab stick */
+@font-face{font-family:Title;src:url(title.woff2)}
+:root{--wall:#c4e6ea;--ink:#10263a;--deep:#10263a;--pale:#fffaf0;--paper:#fffaf0;--on-paper:#10263a;--go:#ee4b2b;--go-low:#a92a12;--on-go:#10263a;--off:#9fc4ca;--on-off:#35525f;--back:#ee4b2b;--on-back:#10263a;--focus:#10263a;--round:12px}
+html{background:#c4e6ea linear-gradient(#a9d6dc 2px,transparent 2px) 0 0/100% 56px}
+body{background:linear-gradient(90deg,#a9d6dc 2px,transparent 2px) 50% 0/84px 100%}
+h1{color:#ee4b2b;-webkit-text-stroke:8px #10263a;paint-order:stroke fill}
+.sign{justify-self:center;align-self:center;background:#10263a;color:#ffd94f;padding:8px 24px 10px;border-radius:12px}
+.board button{box-shadow:0 3px 0 #8fbcc4}
+.card .down{background:linear-gradient(#ee4b2b 0 46%,#fffaf0 46%)}.card .down b{background:#fffaf0;padding:6px 18px;border-radius:99px;box-shadow:0 0 0 3px #10263a}
+.card .down,.card .up{box-shadow:inset 0 0 0 4px #10263a}
+.order{list-style:none;display:flex;justify-content:center;gap:4px}.order li{flex:0 1 84px;min-width:0;font-size:14.500px;line-height:1.1}.order svg{width:min(100%,52px);margin:0 auto 2px}.order b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order li:first-child b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}

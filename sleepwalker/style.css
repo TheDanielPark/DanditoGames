@@ -1,0 +1,10 @@
+/* A bedroom at night: dark blue, moonlight and a patchwork quilt */
+@font-face{font-family:Title;src:url(title.woff2)}
+:root{--wall:#1f2559;--ink:#eceaff;--deep:#11153a;--pale:#f7e9ae;--paper:#d9dbfa;--on-paper:#1a1f47;--go:#f7e9ae;--go-low:#b39c4c;--on-go:#1a1f47;--off:#3c437f;--on-off:#c3c6ee;--back:#7b62d9;--on-back:#fff;--focus:#fff;--round:18px}
+h1{color:#f7e9ae}
+.hero svg{overflow:visible}
+.top{display:flex;align-items:center;justify-content:center;gap:16px;text-align:left}#clock{font-size:46px;color:#f7e9ae;font-variant-numeric:tabular-nums;min-width:2.1em;text-align:right}#clock.low{color:#ffa48f}
+.board.two{grid-template-columns:1fr 1fr}.board button{min-height:42px;background:#333b7c;color:#eceaff}.board button[aria-pressed=true]{background:#f7e9ae;color:#1a1f47}.board button.noted{opacity:.5}
+.card .down{background:conic-gradient(#7b62d9 25%,#5a6fd6 0 50%,#7b62d9 0 75%,#c0639f 0) 50% 50%/66px 66px}.card .down b{background:#1a1f47;padding:6px 18px;border-radius:99px}
+.sheet{box-shadow:0 0 0 3px #5b62b0}
+@media(min-width:800px){.board.two{grid-template-columns:repeat(4,1fr)}}

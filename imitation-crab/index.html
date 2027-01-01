@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Not released yet: no other page links to it, and search engines are asked to leave it out -->
+<meta name="robots" content="noindex,nofollow">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Imitation Crab</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Everyone knows the secret word except the imitation crab. Give a one-word clue and find the fake. 3 to 6 players, each on their own phone.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../party/party.css?v=563095a0">
+<link rel="stylesheet" href="style.css?v=eaafbf3d">
+</head>
+<body>
+<header>
+  <button id="code" aria-label="The room: players, code and invite link" hidden>Room <b></b></button>
+  <nav>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div id="line" role="status" hidden>Reconnecting</div>
+<main id="main"></main>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="../party/online.js?v=221603a8"></script>
+<script src="../party/room.js?v=9a0047e4"></script>
+<script src="../party/sound.js?v=64b23d6d"></script>
+<script src="../party/table.js?v=c8b62fcc"></script>
+<script src="words.js?v=8feed04b"></script>
+<script src="art.js?v=96f50450"></script>
+<script src="game.js?v=148c32f6"></script>
+<script src="../party/all.js?v=1c16177b"></script>
+</body>
+</html>
