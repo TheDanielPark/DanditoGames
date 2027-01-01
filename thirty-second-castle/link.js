@@ -15,11 +15,11 @@ const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) =>
 class Link {
   static PING = 2000;     // how often each phone checks on the other
   static SILENT = 4600;   // no word for this long: the other phone is gone
-  static POS = 100;       // at most 10 positions a second
+  static POS = 300;       // at most 3 positions a second
 
   constructor({ code, role, id, peer = null, state = {}, valid = () => true, onchange, onpos }) {
     Object.assign(this, { code, role, id, peer, state, valid, onchange, onpos });
-    this.topic = 'realtime:last-to-brake-' + code;
+    this.topic = 'realtime:sixty-second-castle-2-' + code;
     this.born = Date.now(); this.inst = newId();
     this.status = 'connecting'; this.joined = false; this.closed = false;
     this.heard = 0; this.clocks = []; this.tries = 0; this.ref = 0; this.delays = []; this.worst = 0;

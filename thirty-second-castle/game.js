@@ -1,10 +1,12 @@
-/* Sixty Second Castle: the game itself. Rules, junk and physics are in engine.js, the drawings in art.js.
+/* Thirty Second Castle: the game itself. Rules, junk and physics are in engine.js, the drawings in art.js.
    Both phones play every shot themselves, from the same numbers, so only the shot is sent. The phone that fired
    then sends how the castles ended up, and the next shot starts from that on both. */
-const $ = (id) => document.getElementById(id), body = document.body, over = $('over'), board = scoreBoard('sixty-second-castle');
+// wins saved on this phone under the game's first name move along
+try { const was = localStorage.getItem('sixty-second-castle-board'); if (was && !localStorage.getItem('thirty-second-castle-board')) localStorage.setItem('thirty-second-castle-board', was); } catch {}
+const $ = (id) => document.getElementById(id), body = document.body, over = $('over'), board = scoreBoard('thirty-second-castle');
 const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 const say = (words = '', small = '') => { const b = $('big'); b.textContent = words; if (small) b.append(Object.assign(document.createElement('small'), { textContent: small })); };
-const ROLES = ['host', 'guest'], BUILD = RULES.build * 1000, LEAD = 3200;
+const ROLES = ['host', 'guest'], LEAD = 3200;
 const HOME = { P: [[0,3,-10996,1595,0],[0,11,-9009,1665,0],[0,5,-13538,1395,0],[0,1,-10270,2940,0],[0,1,-11410,2941,3],[0,2,-11198,3547,4],[0,0,-9895,4008,4],[0,0,-12098,3998,4],[0,0,-11003,4618,4],[0,13,-13594,3042,1571],[1,3,10998,1595,0],[1,5,13575,1395,0],[1,7,8288,1175,0],[1,1,10630,2942,5],[1,1,12299,2989,-2014],[1,2,10996,3630,105],[1,0,10051,3988,105],[1,0,12153,4209,105],[1,0,10971,4703,105],[1,8,7859,2201,3138]], fell: -1 };
 
 let mode = 'home'; // home, net (two phones) or cpu
@@ -17,24 +19,32 @@ const names = () => (mode === 'cpu' ? ['You', 'Computer'] : me ? ['Them', 'You']
 const turnOf = (n) => (G.first + n) % 2;
 const clockNow = () => (mode === 'net' ? link.now() : Date.now());
 const shotsBy = (who, n) => { let c = 0; for (let i = 0; i < n; i++) if (turnOf(i) === who) c++; return c; };
-/* Wins and the shots they took, with the game just finished counted in */
-function tally() { const w = [...G.w], s = [...G.s]; if (R && R.fell >= 0) { const v = 1 - R.fell; w[v]++; s[v] += shotsBy(v, R.n); } return { w, s }; }
+/* A match is the best of five rounds. w: rounds won in this match, s: shots fired in it, W: matches won, S: shots those took.
+   The round just finished is counted in */
+function tally() {
+  const w = [...G.w], s = [...G.s], W = [...G.W], S = [...G.S]; let champ = -1;
+  if (R && R.fell >= 0) { const v = 1 - R.fell; w[v]++; for (const i of [0, 1]) s[i] += shotsBy(i, R.n); if (w[v] >= RULES.wins) { champ = v; W[v]++; S[v] += s[v]; } }
+  return { w, s, W, S, champ };
+}
+const roundNo = () => G.w[0] + G.w[1] + 1, seconds = () => RULES.build[Math.min(RULES.build.length, roundNo()) - 1];
+/* The next round, or the first of a new match. Whoever lost the last round shoots first */
+function nextRound(t0) { const t = tally(), fresh = t.champ >= 0; return { m: G.m + 1, seed: newSeed(), t0, first: R.fell, w: fresh ? [0, 0] : t.w, s: fresh ? [0, 0] : t.s, W: t.W, S: t.S }; }
 
 /* ---------- building ---------- */
 function startBuild(g, m) {
   timers.forEach(clearTimeout); timers = []; G = g; me = m; R = null; mine = null; botCastle = null; shut(); body.className = 'play'; phase = 'build';
-  hold = pull = null; lastPath = [[], []]; path = []; bits = []; fading = []; arm = [0, 0]; endAt = null; ticked = 99; $('wait').hidden = true;
+  hold = pull = null; lastPath = [[], []]; path = []; bits = []; fading = []; arm = [0, 0]; endAt = null; ticked = 99; savedFor = null; $('wait').hidden = true;
   const old = mode === 'net' ? read(sessionStorage, KEY + '-build') : null, same = old && old.seed === g.seed && old.me === me && goodRows(old.P, 14);
   field = new Field(same ? { P: old.P } : undefined); field.onHit = thud;
   for (const o of field.pieces) o.body.setAwake(true);
   left = same ? old.left.filter((k) => KINDS[k]) : pileOf(g.seed); turned = left.map(() => 0);
   text($('hint'), 'Drag junk up around your king. Tap a piece to turn it.'); hud(); tray(); say(); aimAt = frame(); view = { ...aimAt }; wake();
-  if (mode === 'cpu') setTimeout(() => { if (phase !== 'home') botCastle = botBuild(g.seed); }, 400);
+  if (mode === 'cpu') setTimeout(() => { if (phase !== 'home') botCastle = botBuild(g.seed, botPace(seconds())); }, 400);
 }
 const builtFor = () => clockNow() - G.t0;
-function botBuild(seed) {
+function botBuild(seed, most) {
   const f = new Field(), rnd = dice(seed + 1), pile = pileOf(seed), rest = [...pile];
-  for (const [k, dx, a] of botPlan(pile, rnd)) { if (!k) continue; const l = f.landing(k, f.cx(1) + dx, 5, a, 1); f.place(k, l.x, l.y, a, 1); rest.splice(rest.indexOf(k), 1); for (let i = 0; i < 40; i++) f.step(); }
+  for (const [k, dx, a] of botPlan(pile, rnd)) { if (!k) continue; if (most-- <= 0) break; const l = f.landing(k, f.cx(1) + dx, 5, a, 1); f.place(k, l.x, l.y, a, 1); rest.splice(rest.indexOf(k), 1); for (let i = 0; i < 40; i++) f.step(); }
   for (let i = 0; i < 120; i++) f.step();
   return pack(f, 1, rest);
 }
@@ -138,10 +148,12 @@ function settled() {
   if (mode === 'cpu') war(r); else if (who === me) { link.set('r', r); if (phase === 'shot') war(r); } else { phase = 'held'; sync(link); }
 }
 function ended() {
-  phase = 'over'; hud(); $('tray').innerHTML = ''; text($('hint'), ''); aimAt = fallenView(); const won = R.fell !== me;
-  say(won ? 'Their king has fallen!' : 'Your king has fallen!'); won ? sound.won() : sound.lost(); wake();
-  const at = R; later(() => { if (phase === 'over' && R === at) endCard(); }, 2600);
+  phase = 'over'; const t = tally(); hud(); $('tray').innerHTML = ''; text($('hint'), ''); aimAt = fallenView(); const won = R.fell !== me;
+  say(won ? 'Their king has fallen!' : 'Your king has fallen!', t.champ >= 0 ? '' : `${won ? 'You win' : mode === 'cpu' ? 'The computer wins' : 'They win'} round ${roundNo()}`); won ? sound.won() : sound.lost(); wake();
+  const at = R; later(() => { if (phase !== 'over' || R !== at) return; if (t.champ >= 0) endCard(); else onward(); }, t.champ >= 0 ? 2600 : 3800);
 }
+/* On to the next round by itself. On two phones, once both have seen this one end */
+function onward() { if (mode === 'cpu') cpuGame(nextRound(Date.now() + LEAD)); else if (link && link.get('again-' + link.role) !== G.m) link.set('again-' + link.role, G.m); }
 
 /* ---------- what you see ---------- */
 const frame = () => {
@@ -182,7 +194,7 @@ function paint() {
 }
 function hud() {
   const t = G ? tally().w : [0, 0], n = names(), now = phase === 'aim' || phase === 'shot' ? turnOf(R.n) : -1;
-  for (const i of [0, 1]) { text($('n' + i), n[i]); text($('w' + i), t[i] === 1 ? '1 win' : `${t[i]} wins`); $('n' + i).parentNode.classList.toggle('now', now === i); }
+  for (const i of [0, 1]) { text($('n' + i), n[i]); const p = $('w' + i); p.innerHTML = Array.from({ length: RULES.wins }, (_, k) => `<i class="${k < t[i] ? 'on' : ''}"></i>`).join(''); p.setAttribute('role', 'img'); p.setAttribute('aria-label', `${t[i]} of ${RULES.wins} rounds`); $('n' + i).parentNode.classList.toggle('now', now === i); }
   $('clock').hidden = phase !== 'build'; $('wind').hidden = phase !== 'aim' && phase !== 'shot';
   if (R) { const w = windOf(G.seed, R.n), l = 6 + (Math.abs(w) / RULES.wind) * 20, d = w < 0 ? -1 : 1; $('wind').querySelector('path').setAttribute('d', Math.abs(w) < 0.15 ? 'M24 10h12' : `M${30 - d * l} 10H${30 + d * l}M${30 + d * (l - 7)} 3L${30 + d * l} 10 ${30 + d * (l - 7)} 17`); }
 }
@@ -193,11 +205,11 @@ function thud(a, b, n) { for (const o of [a, b]) if (o?.kind && n > 2.5) sound.h
 function tick(dt) {
   let more = false;
   if (phase === 'build') {
-    const t = builtFor(), s = Math.ceil((BUILD - t) / 1000); more = true;
-    if (t < 0) say('Build a castle around your king', `The minute starts in ${Math.ceil(-t / 1000)}`); else if (ticked === 99) { say(); ticked = 61; }
-    text($('clock'), String(Math.max(0, Math.min(60, s)))); $('clock').classList.toggle('late', s <= 10);
-    if (s <= 10 && s > 0 && s < ticked) { ticked = s; sound.tick(s); }
-    if (t >= BUILD) finishBuild();
+    const t = builtFor(), all = seconds(), s = Math.ceil(all - t / 1000); more = true;
+    if (t < 0) say(`Round ${roundNo()}: ${all} seconds`, `Build a castle around your king, in ${Math.ceil(-t / 1000)}`); else if (ticked === 99) { say(); ticked = 98; }
+    text($('clock'), String(Math.max(0, Math.min(all, s)))); $('clock').classList.toggle('late', s <= 5);
+    if (s <= 5 && s > 0 && s < ticked) { ticked = s; sound.tick(s); }
+    if (t >= all * 1000) finishBuild();
   }
   if (phase === 'build' || phase === 'built') {
     acc = Math.min(0.1, acc + dt); for (; acc >= 1 / 60; acc -= 1 / 60) field.step();
@@ -257,7 +269,7 @@ addEventListener('keydown', (e) => {
 });
 
 /* ---------- two phones ---------- */
-const KEY = 'sixty-second-castle', KEEP = 2 * 3600e3;
+const KEY = 'sixty-second-castle-2', KEEP = 2 * 3600e3;
 const read = (store, key) => { try { return JSON.parse(store.getItem(key)); } catch { return null; } };
 const write = (store, key, value) => { try { value ? store.setItem(key, JSON.stringify(value)) : store.removeItem(key); } catch {} };
 const good = (s) => typeof s === 'string' && s.length === 4 && [...s].every((c) => LETTERS.includes(c));
@@ -268,7 +280,7 @@ const spot = (x, y, a) => whole(x, -60000, 60000) && whole(y, -5000, 60000) && w
 function goodRows(P, max) { return Array.isArray(P) && P.length <= max && P.every((r) => Array.isArray(r) && r.length === 5 && whole(r[0], 0, 1) && kindNo(r[1]) && spot(r[2], r[3], r[4])); }
 const goodAmmo = (A) => Array.isArray(A) && A.length <= 28 && A.every(kindNo), two = (v, max) => Array.isArray(v) && v.length === 2 && v.every((n) => whole(n, 0, max)), isM = (m) => whole(m, 1, 1e6);
 const valid = (key, v) => {
-  if (key === 'g') return !!v && isM(v.m) && whole(v.seed, 0, 4294967295) && whole(v.t0, 0, 1e14) && whole(v.first, 0, 1) && two(v.w, 1e5) && two(v.s, 1e6);
+  if (key === 'g') return !!v && isM(v.m) && whole(v.seed, 0, 4294967295) && whole(v.t0, 0, 1e14) && whole(v.first, 0, 1) && two(v.w, RULES.wins - 1) && two(v.s, 1e6) && two(v.W, 1e5) && two(v.S, 1e6);
   if (/^c-(host|guest)$/.test(key)) return Array.isArray(v) && v.length === 3 && isM(v[0]) && Array.isArray(v[1]) && goodRows(v[1].map((r) => (Array.isArray(r) ? [0, ...r] : 0)), 14) && goodAmmo(v[2]);
   if (key === 'f') return !!v && isM(v.m) && whole(v.n, 0, 1e4) && kindNo(v.k) && whole(v.v, RULES.slow * 1000, RULES.fast * 1000) && whole(v.a, 0, 15000);
   if (key === 'r') return !!v && isM(v.m) && whole(v.n, 1, 1e4) && goodRows(v.P, 28) && Array.isArray(v.K) && v.K.length === 2 && v.K.every((k) => Array.isArray(k) && spot(...k)) && Array.isArray(v.A) && v.A.length === 2 && v.A.every(goodAmmo) && whole(v.fell, -1, 1);
@@ -287,7 +299,7 @@ function goHome() {
   timers.forEach(clearTimeout); timers = []; mode = phase = 'home'; G = R = hold = pull = null; path = []; lastPath = [[], []]; bits = []; fading = []; body.className = 'home'; say(); shut(); $('wait').hidden = true; $('spin').hidden = true;
   field = new Field(HOME); size(); showRecord();
 }
-async function showRecord() { let top = null; try { [top] = await board.top(); } catch {} text($('record'), top ? `Most wins: ${top.name}, ${top.level}` : 'One minute, one pile of junk, one king'); }
+async function showRecord() { let top = null; try { [top] = await board.top(); } catch {} text($('record'), top ? `Most wins: ${top.name}, ${top.level}` : '30 seconds, one pile of junk, one king'); }
 function leave(note = '') { link = null; lock?.release().catch(() => {}); lock = null; write(sessionStorage, KEY, null); write(sessionStorage, KEY + '-build', null); goHome(); if (note) phonesCard(note); }
 const WORDS = {
   connecting: () => 'Connecting…',
@@ -304,11 +316,11 @@ function sync(l) { // setting something in here calls back at once, so take turn
 }
 function look(l) {
   if (l.closed) return leave(l.status === 'full' ? `${l.code} already has two players.` : l.status === 'moved' ? 'This game is now open in another tab.' : '');
-  const host = l.role === 'host', fresh = (m, first, w, s) => ({ m, seed: newSeed(), t0: Math.round(l.now()) + LEAD, first, w, s });
-  if (host && l.status === 'linked' && !l.get('g')) l.set('g', fresh(1, newSeed() % 2, [0, 0], [0, 0]));
+  const host = l.role === 'host', t0 = Math.round(l.now()) + LEAD;
+  if (host && l.status === 'linked' && !l.get('g')) l.set('g', firstRound(t0));
   let g = l.get('g');
   if (!l.peer || !g || !l.timed) { if (phase !== 'home') { link = null; goHome(); link = l; mode = 'net'; curM = 0; } return inviteCard(); }
-  if (host && phase === 'over' && curM === g.m && ROLES.every((r) => l.get('again-' + r) === g.m)) { const t = tally(); l.set('g', fresh(g.m + 1, R.fell, t.w, t.s)); g = l.get('g'); }
+  if (host && phase === 'over' && curM === g.m && ROLES.every((r) => l.get('again-' + r) === g.m)) { l.set('g', nextRound(t0)); g = l.get('g'); }
   if (g.m !== curM) {
     curM = g.m; const c = l.get('c-' + l.role), done = c && c[0] === g.m; startBuild(g, host ? 0 : 1);
     if (done) { phase = 'built'; mine = {}; $('done').hidden = $('clock').hidden = true; $('tray').innerHTML = ''; field = new Field({ P: c[1].map((r) => [me, ...r]) }); say('Castle finished', 'Waiting for theirs'); text($('hint'), ''); }
@@ -333,9 +345,10 @@ async function awake() { try { if (mode !== 'home' && !document.hidden) lock = a
 let card = '', opened = 0;
 function panel(name, html) { card = name; opened = performance.now(); over.innerHTML = `<div class="panel">${html}</div>`; over.hidden = false; over.scrollTop = 0; over.focus({ preventScroll: true }); }
 function shut() { card = ''; over.hidden = true; over.innerHTML = ''; }
-function closeCard() { shut(); if (phase === 'over') return endCard(); if (link && phase === 'home') return sync(link); wake(); }
+function closeCard() { shut(); if (phase === 'over' && tally().champ >= 0) return endCard(); if (link && phase === 'home') return sync(link); wake(); }
 const quit = () => (link ? link.end('left') : goHome());
-const cpuGame = (m, first, w, s) => { mode = 'cpu'; startBuild({ m, seed: newSeed(), t0: Date.now() + LEAD, first, w, s }, 0); };
+const firstRound = (t0) => ({ m: 1, seed: newSeed(), t0, first: newSeed() % 2, w: [0, 0], s: [0, 0], W: [0, 0], S: [0, 0] });
+const cpuGame = (g) => { mode = 'cpu'; startBuild(g, 0); };
 function phonesCard(note = '') {
   const old = read(localStorage, KEY), back = old && good(old.code) && Date.now() - old.at < KEEP;
   panel('phones', `<h2>Two phones</h2><p>Each of you builds and shoots on your own phone. One starts and reads out the code, the other joins.</p>
@@ -365,12 +378,12 @@ function inviteCard() {
 const wins = (n) => (n === 1 ? '1 win' : `${n} wins`), shots = (n) => (n === 1 ? '1 shot' : `${n} shots`);
 let savedFor = null;
 function endCard() {
-  const v = 1 - R.fell, t = tally(), won = v === me, own = t.w[me], keep = mode === 'net' && won;
-  panel('end', `<h2 class="${v ? 'blue' : 'red'}">${won ? 'You win' : mode === 'cpu' ? 'The computer wins' : 'They win'} in ${shots(shotsBy(v, R.n))}</h2>
-    <p>${won ? 'Long live your king.' : 'Your king is face down in the grass.'} You have ${wins(own)}, ${mode === 'cpu' ? 'the computer' : 'they'} ${mode === 'cpu' ? 'has' : 'have'} ${t.w[1 - me]}.</p>
+  const v = 1 - R.fell, t = tally(), won = v === me, own = t.W[me], keep = mode === 'net' && won;
+  panel('end', `<h2 class="${v ? 'blue' : 'red'}">${won ? 'You win' : mode === 'cpu' ? 'The computer wins' : 'They win'} the match, ${t.w[v]} to ${t.w[1 - v]}</h2>
+    <p>${won ? 'Long live your king.' : 'Your king is face down in the grass.'} ${won ? 'You' : mode === 'cpu' ? 'The computer' : 'They'} fired ${shots(t.s[v])}. Matches won: you ${own}, ${mode === 'cpu' ? 'the computer' : 'them'} ${t.W[1 - me]}.</p>
     ${keep ? (savedFor === R ? '<p class="note">Saved.</p>' : `<form id="save"><input id="name" maxlength="16" placeholder="Name" aria-label="Name for the leaderboard" autocomplete="off" enterkeyhint="done"><button>Save ${wins(own)}</button></form><p class="note" id="msg"></p>`) : ''}
     <button id="again" class="main">Rematch</button>${mode === 'net' ? '<p class="note" id="foot" role="status"></p>' : ''}<div class="row"><button id="tostart">${mode === 'net' ? 'Leave' : 'Start screen'}</button>${ALL_GAMES}</div>`);
-  $('again').onclick = () => { if (performance.now() - opened < 400) return; if (mode === 'cpu') return cpuGame(G.m + 1, R.fell, t.w, t.s); $('again').disabled = true; link.set('again-' + link.role, G.m); };
+  $('again').onclick = () => { if (performance.now() - opened < 400) return; if (mode === 'cpu') return cpuGame(nextRound(Date.now() + LEAD)); $('again').disabled = true; link.set('again-' + link.role, G.m); };
   if (mode === 'net') $('again').disabled = link.get('again-' + link.role) === G.m;
   $('tostart').onclick = quit;
   if ($('save')) {
@@ -378,7 +391,7 @@ function endCard() {
     $('save').onsubmit = async (e) => {
       e.preventDefault(); const name = board.clean($('name').value), m = $('msg'), b = e.target.querySelector('button'); if (!name) { m.textContent = 'Type a name first.'; return; }
       b.disabled = true; m.className = 'note'; m.textContent = 'Saving';
-      try { await board.post(name, Math.max(1, 1000 - t.s[me]), own); savedFor = at; if (m.isConnected) { e.target.remove(); m.textContent = 'Saved.'; } } catch { b.disabled = false; m.className = 'note bad'; m.textContent = 'That didn’t save. Try again.'; }
+      try { await board.post(name, Math.max(1, 1000 - t.S[me]), own); savedFor = at; if (m.isConnected) { e.target.remove(); m.textContent = 'Saved.'; } } catch { b.disabled = false; m.className = 'note bad'; m.textContent = 'That didn’t save. Try again.'; }
     };
   }
   if (link) sync(link);
@@ -387,14 +400,14 @@ async function boardCard() {
   panel('board', '<h2>Most wins</h2><p class="note" id="msg">Loading</p><ol id="rows"></ol><button id="shut" class="main">Back</button>'); $('shut').onclick = closeCard;
   try {
     const rows = await board.top(); if (!$('rows')) return;
-    $('msg').textContent = rows.length ? 'Wins against one friend in one sitting. Fewer shots break ties' + (board.online ? '.' : '. Saved on this phone for now.') : 'No wins saved yet. Beat a friend on two phones to save yours.';
+    $('msg').textContent = rows.length ? 'Matches won against one friend in one sitting. Fewer shots break ties' + (board.online ? '.' : '. Saved on this phone for now.') : 'No wins saved yet. Beat a friend on two phones to save yours.';
     rows.forEach((r, i) => { const li = document.createElement('li'); [i + 1, r.name, `${wins(r.level)}, ${shots(1000 - r.score)}`].forEach((w) => li.append(Object.assign(document.createElement('span'), { textContent: w }))); $('rows').append(li); });
   } catch { if ($('msg')) $('msg').textContent = 'The list can’t be reached right now.'; }
 }
 function helpCard() {
   panel('help', `<h2>How to play</h2><div class="how">
-    <p><b>The goal</b>Knock over the other king before they knock over yours. A king falls when he tips over or gets pushed off his stone floor.</p>
-    <p><b>Build, 60 seconds</b>You both get the same pile of junk. Drag pieces up around your king. The faint copy shows where a piece will land. Tap a piece to turn it, or use the Turn button while you hold it. Drag it back down to take it out.</p>
+    <p><b>The goal</b>Knock over the other king before they knock over yours. A king falls when he tips over or gets pushed off his stone floor. That wins the round, and the first to ${RULES.wins} rounds wins the match.</p>
+    <p><b>Build fast</b>You get ${RULES.build[0]} seconds in round 1, then ${RULES.build.slice(1, -1).join(', ')} and ${RULES.build.at(-1)}. You both get the same pile of junk. Drag pieces up around your king. The faint copy shows where a piece will land. Tap a piece to turn it, or use the Turn button while you hold it. Drag it back down to take it out.</p>
     <p><b>Shoot</b>Take turns. Pull back anywhere on the screen, like a slingshot, and let go. Pull further for more power. The dots show how it starts, and the faint line is your last shot. Check the wind, it changes every turn.</p>
     <p><b>Ammo</b>Junk you left out is your first ammo. Whatever gets knocked off your castle becomes your ammo too, so a hit arms the other player. Turnips never run out, but they’re light.</p>
     <p><b>Play it well</b>The table fits over the king. A king wedged in tight is hard to tip, so clear the junk around him first. After ${RULES.angry} shots each, every shot hits harder.</p>
@@ -403,7 +416,7 @@ function helpCard() {
   $('shut').onclick = closeCard; if ($('quit')) $('quit').onclick = quit;
 }
 $('phones').onclick = () => { sound.wake(); phonesCard(); };
-$('cpu').onclick = () => { sound.wake(); cpuGame(1, newSeed() % 2, [0, 0], [0, 0]); };
+$('cpu').onclick = () => { sound.wake(); cpuGame(firstRound(Date.now() + LEAD)); };
 $('done').onclick = () => { if (phase === 'build' && builtFor() > 0) finishBuild(); };
 $('scores').onclick = boardCard; $('help').onclick = () => (card === 'help' ? closeCard() : helpCard()); $('waitleave').onclick = quit;
 const paintMute = () => { $('waves').style.display = sound.off ? 'none' : ''; $('mute').setAttribute('aria-label', sound.off ? 'Turn sound on' : 'Turn sound off'); };

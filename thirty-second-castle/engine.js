@@ -1,6 +1,7 @@
-/* Sixty Second Castle: the rules, the junk and the physics. No drawing here. Lengths are in metres, y goes up. */
+/* Thirty Second Castle: the rules, the junk and the physics. No drawing here. Lengths are in metres, y goes up. */
 const RULES = {
-  build: 60, // seconds to build
+  build: [30, 25, 20, 15, 10], // seconds to build in each round
+  wins: 3, // rounds to win a match, so the best of 5
   side: 11, // each castle stands this far from the middle
   half: 3.8, // half the width of a castle's stone floor
   floor: 0.7, // height of that floor
