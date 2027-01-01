@@ -2,45 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Not released yet: only the unlisted two-player page links to it, and search engines are asked to leave it out -->
+<!-- The game's first address. It sends everyone on, and go.js keeps the code of an invite link -->
 <meta name="robots" content="noindex,nofollow">
-<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Sixty Second Castle</title>
-<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<title>Thirty Second Castle</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Seconds to build a castle out of junk around your king. Then the catapults start. For two players on two phones.">
-<link rel="icon" href="../icon.png">
-<link rel="apple-touch-icon" href="../icon.png">
-<link rel="stylesheet" href="style.css?v=894ad7da">
+<script src="go.js?v=c475c60b"></script>
+<meta http-equiv="refresh" content="2;url=../thirty-second-castle/">
 </head>
-<body class="home">
-<div id="stage"><canvas id="view" aria-label="Two castles of junk with a catapult each"></canvas>
-  <div id="hud"><div class="side red"><b id="n0"></b><span id="w0"></span></div><div id="clock" role="timer" hidden></div><div id="wind" hidden><span>Wind</span><svg viewBox="0 0 60 20" aria-hidden="true"><path/></svg></div><div class="side blue"><b id="n1"></b><span id="w1"></span></div></div>
-  <div id="big" aria-live="polite"></div>
-  <button id="spin" hidden><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.500-5.400M17 2v5h-5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>Turn</button>
-</div>
-<header><nav>
-  <button id="scores" class="round" aria-label="Most wins"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 15v4M7.500 20.500h9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
-  <button id="help" class="round" aria-label="How to play">?</button>
-  <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg></button>
-</nav></header>
-<main id="title"><h1>Sixty Second Castle</h1><div class="picks"><p id="record"></p><button id="phones" class="main">Two phones</button><button id="cpu">Against the computer</button></div></main>
-<footer><div id="say"><p id="hint"></p><button id="done" class="main" hidden>I’m ready</button></div><div id="tray"></div></footer>
-<div id="wait" hidden><p id="waitword" role="status"></p><button id="waitleave">Leave this game</button></div>
-<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
-<script src="steady.js?v=9f3e60d7"></script>
-<script src="planck.js?v=d8969bbb"></script>
-<script src="online.js?v=221603a8"></script>
-<script src="link.js?v=09c1c3e2"></script>
-<script src="leaderboard.js?v=c40fba9c"></script>
-<script src="all.js?v=0fe59e53"></script>
-<script src="board.js?v=0a8fa277"></script>
-<script src="engine.js?v=0157242a"></script>
-<script src="bot.js?v=26b752ed"></script>
-<script src="art.js?v=156d2717"></script>
-<script src="sound.js?v=0bff8628"></script>
-<script src="game.js?v=bcb98ed5"></script>
-</body>
+<body><p>This game is now called <a href="../thirty-second-castle/">Thirty Second Castle</a>.</p></body>
 </html>

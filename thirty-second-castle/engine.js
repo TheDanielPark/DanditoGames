@@ -1,4 +1,4 @@
-/* Sixty Second Castle: the rules, the junk and the physics. No drawing here. Lengths are in metres, y goes up. */
+/* Thirty Second Castle: the rules, the junk and the physics. No drawing here. Lengths are in metres, y goes up. */
 const RULES = {
   build: [30, 25, 20, 15, 10], // seconds to build in each round
   wins: 3, // rounds to win a match, so the best of 5

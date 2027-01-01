@@ -1,7 +1,9 @@
-/* Sixty Second Castle: the game itself. Rules, junk and physics are in engine.js, the drawings in art.js.
+/* Thirty Second Castle: the game itself. Rules, junk and physics are in engine.js, the drawings in art.js.
    Both phones play every shot themselves, from the same numbers, so only the shot is sent. The phone that fired
    then sends how the castles ended up, and the next shot starts from that on both. */
-const $ = (id) => document.getElementById(id), body = document.body, over = $('over'), board = scoreBoard('sixty-second-castle');
+// wins saved on this phone under the game's first name move along
+try { const was = localStorage.getItem('sixty-second-castle-board'); if (was && !localStorage.getItem('thirty-second-castle-board')) localStorage.setItem('thirty-second-castle-board', was); } catch {}
+const $ = (id) => document.getElementById(id), body = document.body, over = $('over'), board = scoreBoard('thirty-second-castle');
 const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 const say = (words = '', small = '') => { const b = $('big'); b.textContent = words; if (small) b.append(Object.assign(document.createElement('small'), { textContent: small })); };
 const ROLES = ['host', 'guest'], LEAD = 3200;

@@ -31,9 +31,9 @@ main{flex:1}ul{margin-top:auto}
 @keyframes eyeing{0%,25%{transform:translateX(-4px)}35%,55%{transform:translate(0,3px)}65%,90%{transform:translateX(4px)}100%{transform:translateX(-4px)}}
 @keyframes bead{0%,35%{opacity:0;transform:none}40%{opacity:1}62%{opacity:1}70%,100%{opacity:0;transform:translateY(34px)}}
 
-/* Sixty Second Castle: a piano flies in and the bricks jump */
-@font-face{font-family:Stitched;src:url(../sixty-second-castle/uncial.woff2)}
-.sixty-second-castle{--c:#eadfc4;--d:#b5342b;--s:.6}.sixty-second-castle .name{font-family:Stitched,Fredoka,serif;font-weight:400}
+/* Thirty Second Castle: a piano flies in and the bricks jump */
+@font-face{font-family:Stitched;src:url(../thirty-second-castle/uncial.woff2)}
+.thirty-second-castle{--c:#eadfc4;--d:#b5342b;--s:.56}.thirty-second-castle .name{font-family:Stitched,Fredoka,serif;font-weight:400}
 .flung{transform:translate(44px,70px) rotate(-16deg);animation:flung 5s infinite linear}.wall{transform-origin:168px 97px;animation:wall 5s infinite}
 @keyframes flung{0%,30%{transform:translate(-50px,170px) rotate(-120deg);animation-timing-function:cubic-bezier(.3,.5,.6,1)}44%{transform:translate(44px,66px) rotate(-16deg);animation-timing-function:ease-in}52%{transform:translate(92px,74px) rotate(20deg)}56%{opacity:1}64%,100%{transform:translate(50px,200px) rotate(-60deg);opacity:0}}
 @keyframes wall{0%,51%{transform:none}55%{transform:translate(8px,-6px) rotate(6deg)}62%,100%{transform:none}}
