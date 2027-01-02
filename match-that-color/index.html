@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Match That Color</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A famous picture with one color missing. Mix it from memory, and the closest wins. Alone or with up to 10 phones.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../party/party.css?v=5126b6e9">
+<link rel="stylesheet" href="style.css?v=86fecaa0">
+<style>:root{--none:url(#none)}</style>
+</head>
+<body>
+<header>
+  <button id="code" aria-label="The room: players, code and invite link" hidden>Room <b></b></button>
+  <nav>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div id="line" role="status" hidden>Reconnecting</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><pattern id="none" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H22V22H0Z" fill="#dedede"/><path d="M0 0H7V22H0Z" fill="#bababa"/></pattern></svg>
+<main id="main"></main>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="../party/online.js?v=221603a8"></script>
+<script src="../party/room.js?v=9a0047e4"></script>
+<script src="../party/crowd.js?v=0be1f288"></script>
+<script src="../who-wrote-this/quiet.js?v=76833a64"></script>
+<script src="../party/sound.js?v=64b23d6d"></script>
+<script src="pics.js?v=71547f88"></script>
+<script src="color.js?v=d9a35207"></script>
+<script src="photo.js?v=5524a945"></script>
+<script src="game.js?v=9abfd495"></script>
+<script src="../party/all.js?v=1a3d7803"></script>
+</body>
+</html>
