@@ -58,7 +58,7 @@ function parse(text) {
     const m = line.match(/^\s*(yellow|green|blue|purple)(?:\s+group)?\s*:\s*(.+)$/i);
     if (!m) continue;
     const c = ['yellow', 'green', 'blue', 'purple'].indexOf(m[1].toLowerCase()), cut = m[2].lastIndexOf(': ');
-    if (c === 0) now = [];
+    if (c === 0) { if (now.length) missed++; now = []; } // the one before it never got its last line
     now[c] = [m[2].slice(0, Math.max(0, cut)).trim(), m[2].slice(cut + 2).split(',').map((w) => w.trim())];
     if (c === 3) { puzzleOk(now) ? all.push(now) : missed++; now = []; }
   }
@@ -67,16 +67,17 @@ function parse(text) {
 function takeFile(file) {
   const r = new FileReader();
   r.onerror = () => toast('That file didn’t open');
-  r.onload = () => {
-    const { all, missed } = parse(String(r.result));
-    if (!all.length) return toast('No puzzles found in that file');
-    list = { name: file.name.slice(0, 60), p: all };
-    const kept = write(localStorage, 'thread-list', list);
-    room.set('up', null); room.set('own', { by: me, n: all.length }); ready();
-    close(); draw();
-    toast(`${all.length} puzzles loaded${missed ? `, ${missed} skipped` : ''}${kept ? '' : '. This phone can’t keep them, so load them again next time'}`, 2600);
-  };
+  r.onload = () => takeText(String(r.result), file.name.slice(0, 60));
   r.readAsText(file);
+}
+function takeText(text, name) {
+  const { all, missed } = parse(text);
+  if (!all.length) return toast('No puzzles found in that');
+  list = { name, p: all };
+  const kept = write(localStorage, 'thread-list', list);
+  room.set('up', null); room.set('own', { by: me, n: all.length }); ready();
+  close(); draw();
+  toast(`${many(all.length, 'puzzle')} loaded${missed ? `, ${missed} skipped` : ''}${kept ? '' : '. This phone can’t keep them, so load them again next time'}`, 2600);
 }
 const had = (key) => { const v = read(localStorage, key); return Array.isArray(v) ? v : []; };
 const note = (k) => { // this phone has now had puzzle k; the newest is last
@@ -252,7 +253,7 @@ function draw() {
 const seats = () => players().map((p) => `<li>${spool(p.color)}<b>${esc(p.name)}</b>${p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`}</li>`).join('');
 function source() {
   const own = ownOn(), left = fresh();
-  return `<h2>Puzzles</h2><div class="pick" role="group" aria-label="Which puzzles"><button data-do="ours" aria-pressed="${!own}">The game’s own</button><button data-do="list" aria-pressed="${!!own}">${own ? `${own.by === me ? 'Your' : esc(nameOf(own.by)) + '’s'} list` : 'A list from a file'}</button></div>
+  return `<h2>Puzzles</h2><div class="pick" role="group" aria-label="Which puzzles"><button data-do="ours" aria-pressed="${!own}">The game’s own</button><button data-do="list" aria-pressed="${!!own}">${own ? `${own.by === me ? 'Your' : esc(nameOf(own.by)) + '’s'} list` : 'Your own list'}</button></div>
     <p class="small">${own ? `${many(own.n, 'puzzle')}, kept on ${own.by === me ? 'your' : esc(nameOf(own.by)) + '’s'} phone.` : left ? `${left} of ${PUZZLES.length} are new to everyone here.` : `Someone here has had each of the ${PUZZLES.length}, so some will come back.`}</p>`;
 }
 function lobby() {
@@ -371,8 +372,9 @@ function menu() {
   sheet('room', `${LONE ? '<h2>Menu</h2>' : `<h2>Room ${room.code}</h2><ul class="seats">${seats()}</ul>${button('share', 'Send invite link')}`}${s.stage === 'lobby' ? '' : source()}
     ${busy ? plain('quit', 'Give up on this puzzle') : ''}${plain('leave', LONE ? 'Stop playing' : 'Leave the room')}${plain('close', 'Close')}`);
 }
-const listSheet = () => { list ||= loadList(); sheet('list', `<h2>A list from a file</h2><p>Pick a text file with your own puzzles. It stays on this phone, and only the puzzle being played is sent to the others.</p>
+const listSheet = () => { list ||= loadList(); sheet('list', `<h2>Your own list</h2><p>Pick a text file with your own puzzles, or paste the text. It stays on this phone, and only the puzzle being played is sent to the others.</p>
   ${list ? button('mine', `Use ${esc(list.name)}, ${many(list.p.length, 'puzzle')}`) : ''}<label class="b ${list ? 'plain' : ''}">${list ? 'Pick another file' : 'Pick a file'}<input id="file" type="file" accept=".txt,text/plain"></label>
+  <label class="field"><span>Or paste it here</span><textarea id="pasted" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>${plain('paste', 'Use what I pasted')}
   <p class="small">Each puzzle is four lines, in this order:<br>Yellow Group: FRUIT: FIG, PEAR, LIME, PLUM<br>Green Group: ...<br>Blue Group: ...<br>Purple Group: ...</p>${list ? plain('forget', 'Delete it from this phone') : ''}${plain('close', 'Close')}`); };
 
 /* ---------- taps ---------- */
@@ -389,6 +391,7 @@ const DO = {
   },
   ours: () => { room.set('own', null); if (!$('over').hidden) menu(); }, list: () => (!ownOn() || ownOn().by === me) ? listSheet() : toast(`${nameOf(ownOn().by)}’s list is on`),
   mine: () => { room.set('own', { by: me, n: list.p.length }); ready(); close(); },
+  paste: () => $('pasted').value.trim() ? takeText($('pasted').value, 'the pasted list') : toast('Paste your list in the box first'),
   forget: () => { list = null; try { localStorage.removeItem('thread-list'); } catch {} if (room.get('own')?.by === me) room.set('own', null); listSheet(); },
   start: () => stand().stage === 'lobby' && start(true),
   next: () => stand().stage === 'done' && start(false),
@@ -411,7 +414,7 @@ addEventListener('change', (e) => { if (e.target.id === 'file' && e.target.files
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('over').hidden) return close();
   if (e.key === 'Tab' && !$('over').hidden) { // stay inside the open card
-    const all = [...$('over').querySelectorAll('button:not(:disabled),input')], i = all.indexOf(document.activeElement);
+    const all = [...$('over').querySelectorAll('button:not(:disabled),input,textarea')], i = all.indexOf(document.activeElement);
     if (all.length && (e.shiftKey ? i <= 0 : i === all.length - 1)) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); }
   }
 });
