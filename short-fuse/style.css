@@ -1,0 +1,56 @@
+/* An old matchbox: teal card, cream label, black ink. The phone with the bomb turns match-head red */
+@font-face{font-family:Title;src:url(title.woff2)}
+:root{--wall:#12575c;--ink:#f7e8c6;--paper:#f7e8c6;--on-paper:#1c1512;--deep:#0a3336;--pale:#f7e8c6;--focus:#ffc12e;
+  --go:#ffc12e;--on-go:#1c1512;--go-low:#a8740a;--off:#2c6b70;--on-off:#bcd3cb;--round:10px}
+html[data-mood=hot]{--wall:#c22d12;--deep:#5e1206;--off:#a32610}
+html[data-mood=boom]{--wall:#1f1815;--deep:#3b2e28}
+html,body{transition:background-color .12s}
+h1{color:#ffc12e;font-size:clamp(38px,11.5vw,62px)}h2{font-size:25px}.small{color:#dfe7d6}.sheet .small{color:inherit}
+.b{font-weight:800}.home .hero svg{width:min(92%,340px)}.wait .hero svg{width:240px}
+.hero svg svg{width:100%!important}
+
+.seats{gap:8px}.seats li{flex-direction:row;justify-content:flex-start;gap:8px;min-height:60px;padding:4px 8px;border-radius:10px;text-align:left;flex-wrap:wrap}
+.seats li svg{width:36px;height:48px}.seats li b{flex:1;min-width:0}.seats i{position:static}.seats .free{grid-column:1/-1;justify-content:center;text-align:center}.seats .out{width:100%}
+.pick{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.pick button{min-height:50px;border:2px solid var(--ink);border-radius:var(--round);background:none;font-weight:800}.pick [aria-pressed=true]{background:var(--ink);color:var(--wall)}
+
+/* the category, as the label on the box */
+.label{background:var(--paper);color:var(--on-paper);border-radius:6px;padding:6px;box-shadow:0 4px 0 #0005}
+.label p{border:2px solid var(--on-paper);outline:1px solid var(--on-paper);outline-offset:-6px;min-height:84px;padding:14px 16px;display:grid;place-items:center;font:400 calc(clamp(24px,7vw,34px)*var(--k))/1.1 Title,Figtree,sans-serif;text-wrap:balance;overflow-wrap:anywhere}
+.grand p{min-height:150px;font-size:calc(clamp(30px,9vw,44px)*var(--k))}
+.lead{line-height:1.2}
+
+.ready .first{display:grid;justify-items:center;gap:6px;margin-top:6px}.first svg{height:min(150px,20dvh)}
+.count{font:400 92px/1 Title,sans-serif;color:#ffc12e;min-height:92px}
+
+main.hot,main.cool{gap:12px}
+.throw{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.throw .bomb{width:min(66vw,290px,40dvh)}.throw .b{display:grid;place-items:center;min-height:66px;font-size:24px}.throw:active .b{transform:translateY(4px);box-shadow:none}
+.throw:focus-visible{outline:0}.throw:focus-visible .b{outline:3px solid #fff;outline-offset:3px}
+.back-note{background:var(--deep);border-radius:10px;padding:10px 14px}
+.held .bomb{width:min(30vw,130px,19dvh);margin:0 auto}
+.aims{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.aims button{width:100%;min-height:92px;padding:6px 4px;border:0;border-radius:10px;background:var(--paper);color:var(--on-paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 4px 0 #5e1206}
+.aims button:active{transform:translateY(4px);box-shadow:none}.aims svg{width:44px}.aims b{font-size:16px;line-height:1.1;overflow-wrap:anywhere}
+.under{min-height:54px}.under .b{min-height:50px;font-size:17px}
+.spark{transform-box:fill-box;transform-origin:center;animation:spark .5s steps(4) infinite}@keyframes spark{50%{transform:scale(.72) rotate(35deg)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flame .6s ease-in-out infinite alternate}@keyframes flame{to{transform:scale(.88,1.12) skewX(5deg)}}
+
+.holder{display:flex;justify-content:center;align-items:flex-end;gap:0}.holder .match{width:min(32vw,130px,18dvh)}.holder .bomb{width:min(23vw,92px,13dvh);margin:0 0 4px -14px}
+.strip{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 1%}
+.strip li{width:19%;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px;border-radius:8px;min-width:0}.strip .on{background:var(--deep)}
+.strip li>svg{height:44px}.strip b{font-size:13px;letter-spacing:-.01em;line-height:1.1;max-width:100%;overflow-wrap:anywhere}.strip .dead b{opacity:.7}
+.lives{display:flex;gap:2px}.life{width:9px}.used{opacity:.55}
+
+.bang{position:relative;width:min(100%,360px,46dvh);margin:0 auto -6px}.bang .match{position:absolute;left:50%;top:50%;height:36%;translate:-50% -52%}
+.in .burst{animation:burst .35s cubic-bezier(.2,1.5,.4,1)}@keyframes burst{from{transform:scale(.2) rotate(-25deg)}}
+.cards{display:grid;gap:8px}.cards button{min-height:60px;padding:10px 14px;border:0;border-radius:6px;background:var(--paper);color:var(--on-paper);font:400 19px/1.1 Title,sans-serif;text-wrap:balance;box-shadow:0 4px 0 #0006;outline-offset:3px}
+.cards button:active{transform:translateY(4px);box-shadow:none}.next{margin-top:2px}
+#write{display:grid;gap:12px}#own{font-size:18px}#own::placeholder{color:#7a6a58}
+.ends{list-style:none;display:grid;gap:6px;text-align:left}.ends li{display:grid;grid-template-columns:24px 34px 1fr auto;align-items:center;gap:10px;min-height:52px;padding:3px 14px;border-radius:8px;background:var(--deep)}
+.ends span{font-weight:800;text-align:center}.ends svg{width:32px}.ends .won{background:var(--paper);color:var(--on-paper)}.ends small{font-size:16px}
+#flash{position:fixed;inset:0;z-index:4;background:#fff3cf;opacity:0;pointer-events:none}#flash.go{animation:flash .55s ease-out}@keyframes flash{0%,12%{opacity:1}100%{opacity:0}}
+
+@media(min-width:800px){.seats{grid-template-columns:repeat(2,1fr)}.strip li>svg{height:54px}.bang{width:min(360px,38dvh)}.aims{grid-template-columns:repeat(5,1fr)}}
+/* a short screen, such as a phone on its side */
+@media(max-height:480px) and (min-width:600px){main.hot,main.cool{max-width:900px;display:grid;grid-template-columns:1fr 1fr;align-content:start;align-items:center;gap:8px 20px;padding-bottom:8px}main.hot .throw,.hot .aims{grid-column:2;grid-row:1/6}.hot .throw .bomb{width:min(46dvh,200px)}.cool .holder{grid-column:2;grid-row:1}.hot .held{grid-column:1}.cool .strip{grid-column:1/-1;gap:4px 0}.cool .strip li{width:10%}.hot .aims{align-self:start}.aims button{min-height:70px}.aims svg{width:30px}}
