@@ -35,7 +35,11 @@ const CLOUD = {
   async custom(not) { // one of Dandito Customs, if possible none of these
     this.ids ??= await this.call('match_customs', {});
     if (this.ids.length && this.ids.every((id) => not.has(id))) for (const id of this.ids) not.delete(id);
-    const left = this.ids.filter((id) => !not.has(id)), p = left.length && await this.call('match_custom', { pic_id: any(left) });
-    return p && photoOk(p) ? p : null;
+    for (let left; (left = this.ids.filter((id) => !not.has(id))).length;) {
+      const id = any(left), p = await this.call('match_custom', { pic_id: id });
+      if (p && photoOk(p)) return p;
+      this.ids = this.ids.filter((x) => x !== id); // it was taken out since
+    }
+    this.ids = null; return null;
   }
 };
