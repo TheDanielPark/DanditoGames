@@ -3,7 +3,7 @@
    only tell each other three things, all in their own small record: food sent to someone, orders served or lost, and trouble dealt with. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const KEY = 'order-up', KEEP = 3 * 3600e3, SEATS = 6, INTRO = 7500, SOLO_INTRO = 5500;
+const KEY = 'order-up', KEEP = 3 * 3600e3, SEATS = 6, INTRO = 3600;
 const read = (store, key) => { try { return JSON.parse(store.getItem(key)); } catch { return null; } };
 const write = (store, key, v) => { try { v === null ? store.removeItem(key) : store.setItem(key, JSON.stringify(v)); } catch {} };
 const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N} .'’&!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
@@ -15,12 +15,12 @@ const button = (act, label, more = '') => `<button class="b" data-do="${act}" ${
 
 /* ---------- what the phones share. Everything that comes in is checked ---------- */
 const whole = (v, a, b) => Number.isSafeInteger(v) && v >= a && v <= b, isId = (v) => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v), ids = (v) => Array.isArray(v) && v.length <= 12 && v.every((i) => whole(i, 0, 20));
-const validMine = (r) => !!r && typeof r === 'object' && typeof r.n === 'string' && r.n === clean(r.n) && whole(r.k, 0, 1e6) && whole(r.go, 0, 1e6) && ids(r.fix) && ids(r.hit)
+const validMine = (r) => !!r && typeof r === 'object' && typeof r.n === 'string' && r.n === clean(r.n) && whole(r.k, 0, 1e6) && whole(r.go, 0, 1e6) && whole(r.rd, 0, 1e6) && ids(r.fix) && ids(r.hit)
   && Array.isArray(r.s) && r.s.length === 6 && r.s.every((v) => whole(v, 0, 1e5)) && Array.isArray(r.out) && r.out.length <= 10 && r.out.every((o) => Array.isArray(o) && whole(o[0], 1, 1e9) && whole(o[1], 0, 1e6) && whole(o[2], 0, SEATS - 1) && isDish(o[3]));
-const validGame = (g) => !!g && typeof g === 'object' && ['lobby', 'play', 'done'].includes(g.stage) && whole(g.k, 1, 1e6) && whole(g.week, 1, 99) && whole(g.night, 1, 7) && whole(g.tries, 0, 1e4) && whole(g.bank, 0, 1e7) && whole(g.seed, 0, 4294967295) && whole(g.t0, 0, 1e14) && whole(g.paused, 0, 1e14)
+const validGame = (g) => !!g && typeof g === 'object' && ['lobby', 'prep', 'play', 'done'].includes(g.stage) && whole(g.k, 1, 1e6) && whole(g.week, 1, 99) && whole(g.night, 1, 7) && whole(g.tries, 0, 1e4) && whole(g.bank, 0, 1e7) && whole(g.seed, 0, 4294967295) && whole(g.t0, 0, 1e14) && whole(g.paused, 0, 1e14)
   && Array.isArray(g.seats) && g.seats.length === SEATS && g.seats.every((v) => v === null || isId(v)) && Array.isArray(g.cast) && g.cast.length <= SEATS && g.cast.every((v) => whole(v, 0, SEATS - 1))
   && (g.res === null || (typeof g.res.win === 'boolean' && whole(g.res.stars, 0, 3) && whole(g.res.hits, 0, 20) && Array.isArray(g.res.rows) && g.res.rows.length <= SEATS && g.res.rows.every((r) => Array.isArray(r) && r.length === 6 && r.every((v) => whole(v, 0, 1e5)))));
-const blank = (n) => ({ n, k: 0, go: 0, s: [0, 0, 0, 0, 0, 0], out: [], fix: [], hit: [] }); // s: served, missed, tips, all orders dealt with, burnt, cooked
+const blank = (n) => ({ n, k: 0, go: 0, rd: 0, s: [0, 0, 0, 0, 0, 0], out: [], fix: [], hit: [] }); // go and rd: the night they want to go on from, and the one they're ready for. s: served, missed, tips, all orders dealt with, burnt, cooked
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const fresh = (seats, night = 1) => ({ k: 1, stage: 'lobby', week: 1, night, tries: 0, bank: 0, seed: newSeed(), t0: 0, paused: 0, seats, cast: [], res: null });
 
@@ -35,8 +35,8 @@ const records = (g) => g.cast.map(recordOf).map((r) => r && r.k === g.k ? r : nu
 const planOf = (g) => makePlan(g.seed, g.week, g.night, g.cast, g.tries);
 const missed = (g) => { const r = records(g), hits = new Set(r.flatMap((r) => r ? r.hit : [])); return { lost: r.reduce((n, r) => n + (r ? r.s[1] : 0), 0) + hits.size, hits: hits.size, done: r.every((r) => r?.s[3]), served: r.reduce((n, r) => n + (r ? r.s[0] : 0), 0) }; };
 
-/* ---------- the host's phone runs the week ---------- */
-function begin(g, cast, more = {}) { net.setGame({ ...g, ...more, k: g.k + 1, stage: 'play', cast, t0: Math.round(net.now()) + (net.solo ? SOLO_INTRO : INTRO), paused: 0, res: null }); }
+/* ---------- the host's phone runs the week: lobby, then for each night prep (lessons, until everyone is ready), play and done ---------- */
+function begin(g, cast, more = {}) { net.setGame({ ...g, ...more, k: g.k + 1, stage: 'prep', cast, t0: 0, paused: 0, res: null }); }
 function onward(g) { // after a night: the next one, or the same one again
   const cast = taken(g); if (cast.length < 2) return;
   if (!g.res.win) return begin(g, cast, { tries: g.tries + 1 });
@@ -48,10 +48,11 @@ function lead() {
   if (!g) return net.setGame(fresh(net.solo ? [net.id, 'gus', null, null, null, null] : [net.id, null, null, null, null, null], net.start || 1));
   if (!net.solo) { // who comes and who goes. A cook who comes during a night waits for the next one
     const seats = [...g.seats]; let changed = false;
-    seats.forEach((id, s) => { const gone = net.others.get(id)?.gone === 'left', busy = g.stage === 'play' && g.cast.includes(s); if (id && id !== net.id && (gone || (!busy && net.silence(id) > 40))) { seats[s] = null; changed = true; } });
+    seats.forEach((id, s) => { const gone = net.others.get(id)?.gone === 'left', busy = ['prep', 'play'].includes(g.stage) && g.cast.includes(s); if (id && id !== net.id && (gone || (!busy && net.silence(id) > 40))) { seats[s] = null; changed = true; } });
     for (const id of net.others.keys()) if (isId(id) && net.here(id) && !seats.includes(id)) { const s = seats.indexOf(null); if (s < 0) { net.refuse(id); continue; } seats[s] = id; changed = true; }
-    if (changed) { const next = { ...g, seats }; return g.stage === 'play' && g.cast.some((s) => !seats[s]) ? without(next) : net.setGame(next); }
+    if (changed) { const next = { ...g, seats }; return ['prep', 'play'].includes(g.stage) && g.cast.some((s) => !seats[s]) ? without(next) : net.setGame(next); }
   }
+  if (g.stage === 'prep') { if (g.cast.every((s) => readyOf(g, s) && awake(s))) net.setGame({ ...g, stage: 'play', t0: now + INTRO }); return; }
   if (g.stage === 'play') {
     const away = !net.solo && (!net.joined || document.hidden || g.cast.some((s) => !awake(s)));
     if (away && !g.paused) return net.setGame({ ...g, paused: now });
@@ -72,7 +73,7 @@ class Solo {
   constructor(old) { this.solo = this.host = this.joined = true; this.code = ''; this.id = 'a000000000000000'; this.status = 'linked'; this.g = old?.g || null; this.mine = blank('You'); this.gus = blank('Gus'); this.start = old?.night || 1; this.todo = []; this.asked = new Set(); this.timer = setInterval(() => changed(this), 500); }
   now() { return Date.now(); }
   set(more) { this.mine = { ...this.mine, ...more }; changed(this); }
-  setGame(g) { if (g.k !== this.g?.k) { this.todo = []; this.asked.clear(); this.rail = null; this.busy = 0; this.gus = { ...blank('Gus'), k: g.k }; if (g.stage === 'play') this.rail = new Rail(planOf(g), 1); } this.g = g; changed(this); }
+  setGame(g) { if (g.k !== this.g?.k) { this.todo = []; this.asked.clear(); this.rail = null; this.busy = 0; this.gus = { ...blank('Gus'), k: g.k }; if (g.stage !== 'lobby') this.rail = new Rail(planOf(g), 1); } this.g = g; changed(this); }
   end() { clearInterval(this.timer); this.closed = true; }
   ask(ticket, i) { const key = ticket.id + ':' + i; if (this.asked.has(key)) return; this.asked.add(key); this.todo.push({ c: ticket.items[i], key }); sound.tap(); S.dirty = true; }
   lost(code) { for (const t of S.rail.open(S.T)) t.items.forEach((c, i) => { if (c === code && !S.rail.st[t.id]?.got.includes(i)) this.asked.delete(t.id + ':' + i); }); } // it was stolen, so it can be asked for again
@@ -138,7 +139,7 @@ function keep() { S && (S.save = true); }
 /* ---- trouble ---- */
 const fixed = (id) => records(net.g).some((r) => r?.fix.includes(id));
 const fix = (id) => { if (!net.mine.fix.includes(id)) net.set({ fix: [...net.mine.fix, id] }); };
-function panel(name, make) { const el = $('trouble'); if (el.dataset.on === name) return; el.dataset.on = name; el.innerHTML = name ? make() : ''; el.hidden = !name; el.className = name.split(':')[0]; }
+function panel(name, make) { const el = $('trouble'); if (el.dataset.on === name) return; el.dataset.on = name; el.innerHTML = name ? make() : ''; el.hidden = !name; el.className = 'tb ' + name.split(':')[0]; }
 function alarm(s, kind = '') { const el = $('alarm'); text(el, s); el.hidden = !s; el.className = kind; }
 function troubles(T) {
   const tonight = S;
@@ -162,7 +163,7 @@ function troubles(T) {
       if (net.solo && p > 4 && left.includes(1)) { net.tell({ fix: [...net.gus.fix, t.id] }); continue; }
       if (!o.on) { o.on = true; sound.alarm(); S.fire = 0; } S.stop = S.fireOn = true; kind = 'bad'; const mine = left.includes(S.me); S.fireId = t.id;
       box = mine ? 'fire' : 'fireout'; word = mine ? 'Grease fire! Tap to put it out' : `Your side is out. Hurry up, ${list(left.map(nameOf))}!`;
-      panel(box, () => mine ? `<button data-do="spray" aria-label="Put the fire out">${[0, 1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 92 100" style="--i:${i}" aria-hidden="true"><path d="${FIRE[0]}" fill="#f2551b"/><path d="${FIRE[0]}" fill="#ffc23a" transform="translate(18 38) scale(.6)"/></svg>`).join('')}<b>Tap! Tap! Tap!</b></button>` : '<b>Waiting for the others</b>');
+      panel(box, () => mine ? `<button data-do="spray" aria-label="Put the fire out">${flames()}<b>Tap! Tap! Tap!</b></button>` : '<b>Waiting for the others</b>');
     } else if (t.kind === 'look') {
       const a = TUNE.notice, b = a + TUNE.freeze;
       if (p > b) { o.over = true; const hit = records(net.g).findIndex((r) => r?.hit.includes(t.id)); hit >= 0 ? (say(`${net.g.cast[hit] === S.me ? 'You' : nameOf(net.g.cast[hit])} touched something. That costs a heart`, 3000), sound.left()) : (say('The inspector saw nothing wrong'), sound.ok()); continue; }
@@ -249,12 +250,12 @@ function paintGame() {
 function enter(code, old = {}) {
   write(localStorage, 'party-name', old.mine?.n || myName()); net = null;
   const link = new Party({ game: KEY, code, host: !!old.host, id: old.id || newId(), validMine, validGame, onchange: changed, mine: validMine(old.mine) ? old.mine : blank(myName()), v: old.v || Date.now(), g: validGame(old.g) ? old.g : null, gv: old.gv || 0 });
-  link.start = old.night || 1; link.since = Date.now(); net = link; S = null; kept0 = old.night0 || null; history.replaceState(null, '', location.pathname + location.search + '#' + code); stayOn(); changed(link);
+  link.start = old.night || 1; link.since = Date.now(); net = link; S = null; kept0 = old.night0 || null; taught = new Set(Array.isArray(old.taught) ? old.taught : []); L = null; history.replaceState(null, '', location.pathname + location.search + '#' + code); stayOn(); changed(link);
 }
 let kept0 = null, turn = false, again = false;
 function store() {
   if (!net || net.solo || !net.g) return;
-  const v = { code: net.code, host: net.host, id: net.id, mine: net.mine, v: net.v, g: net.g, gv: net.gv, at: Date.now(), night0: S ? { k: S.k, rail: S.rail.keep, counter: S.counter, seen: S.seen, burnt: S.burnt, cooked: S.cooked } : null };
+  const v = { code: net.code, host: net.host, id: net.id, mine: net.mine, v: net.v, g: net.g, gv: net.gv, at: Date.now(), taught: [...taught], night0: S ? { k: S.k, rail: S.rail.keep, counter: S.counter, seen: S.seen, burnt: S.burnt, cooked: S.cooked } : null };
   write(sessionStorage, KEY, v); write(localStorage, KEY, v);
 }
 function changed(from) { // setting something in here calls back at once, so take turns
@@ -274,6 +275,8 @@ function look() {
     return hold(g);
   }
   if (S) { const over = S.k === g?.k && g.stage === 'done'; if (over && page === 'game') { g.res.win ? sound.win() : sound.lose(); if (g.res.win) { const best = read(localStorage, KEY + '-best') || {}, n = (g.week - 1) * 7 + g.night; if (n > (best.n || 0) || (n === best.n && g.bank > best.bank)) write(localStorage, KEY + '-best', { n, bank: g.bank }); } } S = null; sound.heat(0); sound.pour(false); $('rat')?.remove(); hold(null); }
+  if (g?.stage === 'prep' && g.cast.includes(me)) return prep(g);
+  if (L) { L = null; sound.heat(0); sound.pour(false); }
   if (!g || me < 0) return wait(); if (g.stage === 'lobby') return lobby(g); if (g.stage === 'done') return result(g); wait();
 }
 function hold(g) { // the card while somebody's phone is away
@@ -283,7 +286,7 @@ function hold(g) { // the card while somebody's phone is away
   const who = !net.joined ? 'Your phone lost its line. Trying again.' : lost ? `The phone that started the kitchen (${esc(nameOf(0))}) is away. Ask them to open it again.` : gone.length ? `${esc(list(gone.map(nameOf)))} ${gone.length > 1 ? 'are' : 'is'} away from the phone.` : 'Back in a moment.';
   sheet('hold', `<h2>Kitchen on hold</h2><p>${who}</p>${net.host && gone.length ? button('without', `Go on without ${esc(list(gone.map(nameOf)))}`) : ''}${button('leave', 'Leave').replace('"b"', '"b plain"')}`);
 }
-function leave() { const n = net; net = null; S = null; sound.heat(0); for (const s of [sessionStorage, localStorage]) write(s, KEY, null); $('rat')?.remove(); close(); if (n) n.end('left'); home(); }
+function leave() { const n = net; net = null; S = null; L = null; sound.pour(false); sound.heat(0); for (const s of [sessionStorage, localStorage]) write(s, KEY, null); $('rat')?.remove(); close(); if (n) n.end('left'); home(); }
 let lock = null;
 async function stayOn() { try { if (net && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch {} }
 
@@ -314,10 +317,10 @@ function lobby(g) {
     <p class="small">Play in the same room or on a call. You have to hear each other.</p>`);
 }
 function intro(g) {
-  const [day, title, tip] = NIGHTS[g.night - 1], posts = S.plan.posts[S.me];
-  view('intro', `<p class="lead">${g.week > 1 ? `Week ${g.week}, ` : ''}${day}</p><h2 class="huge">${title}</h2><p class="pitch">${g.week > 1 && g.night < 3 ? 'Faster than last week, and anything can go wrong.' : net.solo && g.night === 1 ? 'Tap the food on your orders to ask Gus for it. Cook what he calls out, then tap him.' : tip}</p>
-    <div class="posts">${posts.map((s) => `<div><canvas data-s="${s}"></canvas><p>You’re on <b>${STATIONS[s].name}</b></p><p class="small">${STATIONS[s].how}</p></div>`).join('')}</div><p class="small">Lose ${S.plan.hearts} tables and dinner is ruined.</p><p class="count" id="count"></p>`);
-  for (const c of document.querySelectorAll('.posts canvas')) { const s = +c.dataset.s, pic = iconEl(dish(s, [0, 0, 0, 2, 1, 2][s], [1, 0, 0, 1, 0, 1][s]), 96); pic.dataset.s = s; c.replaceWith(pic); }
+  L = null; const [day, title] = NIGHTS[g.night - 1], posts = S.plan.posts[S.me];
+  view('intro', `<p class="lead">${g.week > 1 ? `Week ${g.week}, ` : ''}${day}</p><h2 class="huge">${title}</h2>
+    <div class="posts">${posts.map((s) => `<div><canvas data-s="${s}"></canvas><p>You’re on <b>${STATIONS[s].name}</b></p></div>`).join('')}</div><p class="count" id="count"></p>`);
+  postPictures();
 }
 function result(g) {
   const { res } = g, day = NIGHTS[g.night - 1][0], served = res.rows.reduce((a, r) => a + r[1], 0), lost = res.rows.reduce((a, r) => a + r[2], 0), tips = res.rows.reduce((a, r) => a + r[3], 0), rows = [...res.rows].sort((a, b) => b[5] - a[5]), burnt = [...res.rows].sort((a, b) => b[4] - a[4])[0], went = net.mine.go === g.k, n = taken(g).length, week = res.win && g.night === 7;
@@ -339,13 +342,14 @@ const help = () => sheet('help', `<h2>How to play</h2>
   <h3>Your station</h3><p>Below is your station. Listen for what the others need, cook it, put it on the counter, then tap the cook who asked for it. Food sent to the wrong cook lands on their counter, and they can pass it on.</p>
   <h3>The stations</h3>${STATIONS.map((s) => `<p><b>${s.name}:</b> ${s.how}.</p>`).join('')}
   <h3>Trouble</h3><p>From Wednesday on, things go wrong: a rat, a power cut, a fire, an inspector. Read the red bar and shout.</p>
-  <h3>Tips</h3><p>Say your name with your order, so the cook knows who it’s for. Serving fast gives bigger tips. You can cook one thing while another is on the grill or in the oven.</p>${button('close', 'Got it')}`);
+  <h3>Tips</h3><p>Say your name with your order, so the cook knows who it’s for. Serving fast gives bigger tips. You can cook one thing while another is on the grill or in the oven.</p>${net && !net.solo && net.g?.stage === 'play' ? '' : '<p>Before each night you can try everything that’s new on your phone.</p>'}${button('close', 'Got it')}`);
 const room = () => sheet('room', `<h2>Kitchen ${net.code}</h2>${net.g ? crew(net.g) : ''}${button('share', 'Send invite link')}${button('close', 'Back').replace('"b"', '"b plain"')}${button('leave', 'Leave the kitchen').replace('"b"', '"b plain"')}${ALL}`);
 
 /* ---------- touch ---------- */
 const DO = {
+  ...DO_LESSON,
   open: () => named() && enter(newCode(), { host: true }), back: () => { const o = read(sessionStorage, KEY) || read(localStorage, KEY); if (o) enter(o.code, o); }, enter: (v) => named() && join(v), home: () => home(),
-  solo: () => { net = new Solo({ night: 1 }); stayOn(); changed(net); }, start: () => { const g = net.g; if (net.host && g.stage === 'lobby' && taken(g).length > 1) begin(g, taken(g)); },
+  solo: () => { net = new Solo({ night: 1 }); taught = new Set(); L = null; stayOn(); changed(net); }, start: () => { const g = net.g; if (net.host && g.stage === 'lobby' && taken(g).length > 1) begin(g, taken(g)); },
   night: (v) => { const g = net.g; if (net.host && g.stage === 'lobby') net.setGame({ ...g, night: Math.max(1, Math.min(most(), g.night + +v)) }); }, next: () => net.set({ go: net.g.k }), without: () => { const g = net.g, seats = g.seats.map((id, s) => g.cast.includes(s) && s !== mySeat() && !awake(s) ? null : id); for (const id of g.seats) if (id && !seats.includes(id)) net.others.delete(id); close(); without({ ...g, seats }); },
   leave, room, close, share: async (v, b) => { const url = location.origin + location.pathname + '#' + net.code, was = b.textContent; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; setTimeout(() => { b.textContent = was; }, 1800); } } catch {} },
   tab: (v) => { if (S.held.size) lift0(); S.tab = +v; S.paint = S.dirty = true; sound.tap(); }, pick: (v) => { S.pick = +v; S.dirty = true; sound.tap(); }, toss: () => { S.counter.splice(S.pick, 1); S.pick = 0; S.dirty = true; sound.bin(); keep(); },
