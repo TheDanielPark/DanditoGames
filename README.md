@@ -39,6 +39,7 @@ Games to play together, each on your own phone with a shared code:
 - **Bad Witness** (2 to 8): one of you sees a suspect for five seconds, the others build the face from the description
 - **No Vacancy** (3 to 40): quick hotel games in changing teams, and a vote on who gets sabotaged
 - **Match That Color** (1 to 10): mix the missing color from memory, and the closest wins
+- **Dead Before Dessert** (4 to 10): one of you writes the murder, one of you dies and sees it all, and the rest work out whodunit
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 

@@ -261,6 +261,9 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .match-that-color .skin{fill:#6fbf4a;animation:skin 9s steps(1) infinite}@keyframes skin{0%{fill:#fff}17%{fill:#e8a04a}34%{fill:#d86aa8}51%{fill:#5aa8d8}68%{fill:#6fbf4a}}
 .screen .mixer{right:4cqw;bottom:20cqw;width:36cqw;height:36cqw;border-radius:50%;border:.9cqw solid #1b1b1b;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
 
+@font-face{font-family:Supper;src:url(dead-before-dessert/title.woff2)}
+.dead-before-dessert{--c:#efb02e;--d:#611325;--s:.61}.dead-before-dessert .name{font-family:Supper,Fredoka,serif;font-weight:400}
+
 /* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, three, then five */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
