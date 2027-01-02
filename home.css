@@ -237,20 +237,23 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 /* Sleepwalker (3 to 6 players) */
 @font-face{font-family:Drowsy;src:url(sleepwalker/title.woff2)}
 .sleepwalker{--c:#f7e9ae;--d:#7b62d9;--s:.9}.sleepwalker .name{font-family:Drowsy,Fredoka,serif;font-weight:400}
+@font-face{font-family:Tailor;src:url(common-thread/title.woff2)}
+.common-thread{--c:#ffb454;--d:#16203c;--s:.9}.common-thread .name{font-family:Tailor,Fredoka,serif;font-weight:400}
+.common-thread .tag{transform-origin:186px 180px;animation:tag 5s ease-in-out infinite}@keyframes tag{0%,70%,100%{transform:none}78%{transform:rotate(-7deg)}86%{transform:rotate(6deg)}94%{transform:rotate(-3deg)}}
 .dozer{animation:doze 5s infinite ease-in-out}@keyframes doze{0%,100%{transform:translateX(-14px)}50%{transform:translateX(8px)}}
 
-/* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, three, then six */
+/* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, four, then seven */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
   .sign{width:auto;padding:30px 70px 22px}header{margin-block:auto}
   ul{--n:5;--gap:clamp(10px,1.800vw,24px);row-gap:26px;max-width:1180px}
-  #together ul{--n:3;max-width:720px}#together .name{font-size:calc(var(--s)*clamp(20px,2.900vw,30px))}
+  #together ul{--n:4;max-width:960px}#together .name{font-size:calc(var(--s)*clamp(20px,2.900vw,30px))}
   .name{height:54px;font-size:calc(var(--s)*clamp(16px,2.35vw,28px))}.deck{height:56px}.play{font-size:clamp(16px,1.900vw,19px);padding:8px clamp(13px,1.900vw,22px) 9px}
 }
 @media(min-width:1060px){
   ul{--n:6;--gap:clamp(12px,1.3vw,24px);max-width:1240px}
   .name{font-size:calc(var(--s)*clamp(17px,1.68vw,27px))}
-  #together ul{--n:6;max-width:1240px}#together .name{font-size:calc(var(--s)*clamp(17px,1.680vw,27px))}
+  #together ul{--n:7;max-width:1300px}#together .name{font-size:calc(var(--s)*clamp(16px,1.400vw,22px))}
 }
 @media(min-width:1360px){
   ul{--n:8;max-width:1640px}

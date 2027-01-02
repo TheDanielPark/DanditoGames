@@ -32,6 +32,7 @@ Games to play together, each on your own phone with a shared code:
 - **Thirty Second Castle** (2): build a castle out of junk, then the catapults start
 - **Imitation Crab** (3 to 6): one-word clues, and one player doesn't know the word
 - **Sleepwalker** (3 to 6): everyone knows where you are except one
+- **Common Thread** (2 to 6): sixteen words, four hidden groups, four wrong guesses
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 
