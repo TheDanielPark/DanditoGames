@@ -5,7 +5,7 @@
      near   true: only the patch that was tapped, not everywhere in the picture
      hex    the color to guess
    Every phone works out by itself which dots lose their color, so only the picture and the taps are ever sent.
-   They live in this browser and go nowhere, except to the phones in the same room while that picture is being played. */
+   They go nowhere, except to the phones in the same room while that picture is being played, and to the owner's collection (cloud.js). */
 const BIG = 560, HEAVY = 110000;
 const photoOk = (p) => !!p && typeof p === 'object' && typeof p.img === 'string' && p.img.length <= HEAVY && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.img) && typeof p.name === 'string' && p.name === label(p.name)
   && Array.isArray(p.seeds) && p.seeds.length > 0 && p.seeds.length <= 12 && p.seeds.every((s) => Array.isArray(s) && int(s[0], 0, 1000) && int(s[1], 0, 1000) && HEX.test(s[2])) && int(p.tol, 0, 100) && typeof p.near === 'boolean' && HEX.test(p.hex);
@@ -100,16 +100,16 @@ class Photo {
   }
 }
 
-/* The player's pictures, kept in this browser */
+/* The player's pictures. One with keep is there next time too, the others only until the page closes */
 const ALBUM = {
   all: [], db: null,
   async open() {
     try {
       this.db = await new Promise((yes, no) => { const r = indexedDB.open('match-that-color', 1); r.onupgradeneeded = () => r.result.createObjectStore('pics', { keyPath: 'id' }); r.onsuccess = () => yes(r.result); r.onerror = r.onblocked = no; });
-      this.all = (await new Promise((yes, no) => { const r = this.db.transaction('pics').objectStore('pics').getAll(); r.onsuccess = () => yes(r.result); r.onerror = no; })).filter(photoOk);
+      this.all = (await new Promise((yes, no) => { const r = this.db.transaction('pics').objectStore('pics').getAll(); r.onsuccess = () => yes(r.result); r.onerror = no; })).filter(photoOk).map((p) => ({ ...p, keep: true }));
     } catch { this.db = null; } // then they last until the page closes
   },
   write(fn) { try { fn(this.db?.transaction('pics', 'readwrite').objectStore('pics')); } catch {} },
-  save(p) { const i = this.all.findIndex((x) => x.id === p.id); i < 0 ? this.all.push(p) : this.all[i] = p; this.write((s) => s?.put(p)); },
+  save(p) { const i = this.all.findIndex((x) => x.id === p.id); i < 0 ? this.all.push(p) : this.all[i] = p; this.write((s) => p.keep ? s?.put(p) : s?.delete(p.id)); },
   drop(id) { this.all = this.all.filter((p) => p.id !== id); this.write((s) => s?.delete(id)); }
 };
