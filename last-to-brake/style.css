@@ -90,3 +90,7 @@ input{flex:1;font:600 17px Overpass,sans-serif;color:var(--ink);background:#fff;
 #big li{display:grid;grid-template-columns:4.2em 4.4em 1fr;gap:6px;border-radius:7px;padding:5px 10px 2px;text-align:left}#big li span:nth-child(2){font-weight:900}#big li span:last-child{text-align:right;font-size:15px}
 .many.shown #big{font-size:30px}
 @media(max-height:480px){.many #score{left:70px;right:170px;justify-content:flex-start}.many .side{max-width:80px}.many.shown #big{left:calc(27vw + 20px);right:12px;bottom:10px}.many.shown #big small{font-size:16px;margin-top:4px}}
+.bot{width:.95em;height:.95em;margin-right:.25em;vertical-align:-.08em}
+#people li{display:flex;align-items:center}#people li .bot{margin-top:-3px}
+#bots{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px}#bots span{margin-right:auto}#bots b{min-width:1.6em;text-align:center;font-size:26px;line-height:1;padding-top:5px}#bots button{width:56px;padding:3px 0 0;font-size:26px}
+.many .side{padding-inline:3px}.many .side .bot{width:11px;height:11px;margin-right:2px}

@@ -1,4 +1,4 @@
-import { spare, TUNE, DRIVERS, newSeed, makeRound, gapOf, planFor, free, carAt, luck } from './engine.js?v=963dc0b8';
+import { spare, TUNE, DRIVERS, newSeed, makeRound, gapOf, planFor, timeFor, BOTS, botPlan, free, carAt, luck } from './engine.js?v=6e239d4a';
 import { sound } from './sound.js?v=b4b21589';
 import { stage, size, shoot, moveBirds, spot, paint, cars, skids, floats, view, W, H, SEA, LANE } from './scene.js?v=60523c4d';
 
@@ -13,13 +13,19 @@ let mode = 'home'; // 'pair' on one phone, 'cpu', or 'net' on two phones
 const WHO = ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Pink'];
 let slots = [0, 1], seatIds = []; // the color of each car on the road, and on two or more phones the id of who drives it
 let phase = 'home', driver = null, me = 0, round = null, wins = [0, 0], horns = [1, 1], hornsBefore = [1, 1], armed = [false, false], run = [{}, {}];
-let toldAt = 0, t0 = 0, countAt = 0, countShown = 0, clock = 0, best = null, brain = null, tEnd = 0, homeT = 0, matchDone = false;
-const names = () => mode === 'cpu' ? ['You', driver.name] : slots.map((s, i) => mode === 'net' && i === me ? 'You' : WHO[s]);
+let toldAt = 0, t0 = 0, countAt = 0, countShown = 0, clock = 0, best = null, brains = [], tEnd = 0, homeT = 0, matchDone = false;
+const names = () => mode === 'cpu' ? ['You', driver.name] : slots.map((s, i) => mode === 'net' ? (i === me ? 'You' : nameOf(seatIds[i], s)) : WHO[s]);
 const wins_ = (i) => `${names()[i]} ${names()[i] === 'You' ? 'win' : 'wins'}`;
+// a seat whose player is a bot holds 'bot-<which one>-<anything>' in place of a phone's id
+const botOf = (id) => { const m = /^bot-(\d)-/.exec(id || ''); return m ? BOTS[m[1]] || null : null; };
+const nameOf = (id, s) => botOf(id)?.name || WHO[s];
+const BOT_ICON = '<svg class="bot" viewBox="0 0 16 16" role="img" aria-label="Bot"><path fill="currentColor" fill-rule="evenodd" d="M7 0h2v3h4q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V5q0-2 2-2h4ZM4 6.500v3h2.500v-3Zm5.500 0v3H12v-3ZM5 11.500V13h6v-1.500Z"/></svg>';
+const iconOf = (i) => mode === 'net' && botOf(seatIds[i]) ? BOT_ICON : '';
+const mineToDrive = (i) => mode !== 'net' || i === me || (link.host && !!botOf(seatIds[i])); // the host's phone drives the bots
 const carOf = (p) => mode === 'pair' ? p : me; // which car a pad drives
 const mine = (i) => mode === 'pair' || i === me; // a car driven by someone on this phone
 function paintHud() {
-  const html = names().map((n, i) => `<div class="side c${slots[i]}"><b>${n}</b><span class="pips" role="img" aria-label="${wins[i]} of ${TUNE.wins} rounds">${Array.from({ length: TUNE.wins }, (_, k) => `<i class="${k < wins[i] ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
+  const html = names().map((n, i) => `<div class="side c${slots[i]}"><b>${iconOf(i)}${n}</b><span class="pips" role="img" aria-label="${wins[i]} of ${TUNE.wins} rounds">${Array.from({ length: TUNE.wins }, (_, k) => `<i class="${k < wins[i] ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
   if (scoreHtml !== html) $('score').innerHTML = scoreHtml = html;
   for (const p of [0, 1]) { const i = carOf(p); $('h' + p).classList.toggle('used', !horns[i]); text($('h' + p), horns[i] ? 'Honk' : 'Honk used'); $('b' + p).className = 'pad c' + slots[i]; }
   body.classList.toggle('solo', mode !== 'pair'); body.classList.toggle('many', slots.length > 2);
@@ -77,19 +83,40 @@ function release(i, ts) {
 function brake(i, t) {
   const r = run[i]; r.tb = t;
   const s = free(round.v, t); r.from = s.d; sound.skid(Math.max(.15, s.v / TUNE.brake));
-  if (mode === 'net' && i === me) link.set({ brake: [netT0, t] });
-  if (mode === 'cpu' && !i && run[1].tb == null && Math.random() < .9) brain.tb = Math.min(brain.tb, t + driver.react * luck(.8, 1.5));
+  if (mode === 'net' && i === me) link.set({ brake: [netT0, t] }); else if (mode === 'net' && mineToDrive(i)) tellBot(i, t);
+  startle(i, t, 'brake');
   padText();
 }
 function honk(i) {
   if (phase !== 'run' || !horns[i] || run[i].tb != null || run[i].fell) return;
   horns[i] = 0; run[i].fake = clock + .5; sound.horn(slots[i]); paintHud();
   if (mode === 'net' && i === me) link.set({ honk: [link.g.m, netT0] });
-  if (mode === 'cpu' && !i && run[1].tb == null && free(round.v, clock).d > round.edge * .45 && Math.random() < driver.scare) brain.tb = Math.min(brain.tb, clock + driver.react * luck(.8, 1.3));
+  else if (mode === 'net' && mineToDrive(i)) link.set({ botHonks: (link.mine.botHonks || SIX(null)).map((h, s) => s === slots[i] ? [link.g.m, netT0] : h) });
+  startle(i, clock, 'honk');
+}
+/* The computer's drivers, alone or as bots among real players. Each one has a moment in mind, and may brake sooner when another car brakes or honks */
+function startle(from, t, what) {
+  const near = mode === 'cpu' ? what === 'brake' || free(round.v, clock).d > round.edge * .45 : round.hints.some((h) => h.kind !== 'sheep' && h.kind !== 'sign' && h.d < free(round.v, t).d + 8);
+  if (!near) return;
+  brains.forEach((b, i) => {
+    if (!b || i === from || run[i].tb != null || run[i].fell) return;
+    const chance = what === 'honk' ? b.who.scare * (mode === 'cpu' ? 1 : .6) : mode === 'cpu' ? .9 : .4;
+    if (Math.random() < chance) b.tb = Math.min(b.tb, t + b.who.react * luck(.8, 1.6));
+  });
+}
+function tellBot(i, t) { // one small message with every bot's brake so far
+  const b = link.mine.bots, brakes = b?.[0] === netT0 ? [...b[1]] : SIX(null); brakes[slots[i]] = t; link.set({ bots: [netT0, brakes] });
+}
+function think() {
+  brains.forEach((b, i) => { if (!b) return; const r = run[i]; if (r.tb == null && !r.fell && clock >= b.tb) brake(i, b.tb); if (clock >= b.honk) { b.honk = Infinity; honk(i); } });
 }
 function begin() {
   phase = 'run'; toldAt = 0; t0 = countAt + COUNT; clock = 0; run = slots.map(() => ({}));
-  if (mode === 'cpu') { const tb = planFor(round, driver); brain = { tb, honk: horns[1] && Math.random() < .4 ? tb * luck(.45, .85) : Infinity }; }
+  brains = slots.map((_, i) => {
+    const who = mode === 'cpu' ? (i ? driver : null) : mode === 'net' && link.host ? botOf(seatIds[i]) : null; if (!who) return null;
+    const tb = mode === 'cpu' ? planFor(round, who) : botPlan(round, who);
+    return { who, tb, honk: horns[i] && Math.random() < (mode === 'cpu' ? .4 : .15) ? tb * luck(.45, .85) : Infinity };
+  });
   sound.beep(true); say('Go!'); padText();
   const at = round; setTimeout(() => { if (phase === 'run' && round === at && $('big').textContent === 'Go!') say(''); }, 700);
 }
@@ -104,14 +131,14 @@ function abort() {
 const stopped = (r) => r.end != null;
 function drive(i, dt, now) {
   if (run[i].out) { if (run[i].end == null) { run[i].end = clock; run[i].v = 0; cars[i].visible = false; sound.rev(i, 0, false); } return; }
-  const g = cars[i], r = run[i], was = r.d || 0, theirs = mode === 'net' && i !== me;
+  const g = cars[i], r = run[i], was = r.d || 0, theirs = !mineToDrive(i);
   if (!r.fell) {
     const s = carAt(round.v, clock, r.tb); r.v = s.v;
     if (theirs && r.tb != null && r.err === undefined) r.err = was ? was - s.d : 0; // their brake arrives a moment late, so the car eases to where it really is
     if (r.err) r.err *= Math.exp(-dt * 7);
     if (s.d >= round.edge) {
       if (theirs && r.tb == null && !r.never) { r.d = round.edge - .1; r.v = 0; } // over the edge, unless word of a brake is still on its way
-      else { r.d = round.edge; r.fell = true; r.vy = r.y = r.pitch = 0; r.v = Math.max(s.v, 3.5); sound.fall(); if (mode === 'net' && !theirs && r.tb == null) link.set({ brake: [netT0, -1] }); }
+      else { r.d = round.edge; r.fell = true; r.vy = r.y = r.pitch = 0; r.v = Math.max(s.v, 3.5); sound.fall(); if (mode === 'net' && !theirs && r.tb == null) { if (i === me) link.set({ brake: [netT0, -1] }); else tellBot(i, -1); } }
     } else {
       r.d = s.d + (r.err || 0);
       if (r.tb != null && s.v <= 1e-4 && !stopped(r)) { r.end = clock; r.gap = gapOf(round, r.tb); }
@@ -142,7 +169,7 @@ function tick(now, dt) { // returns whether anything still moves
   }
   if (phase === 'count') { const k = Math.floor((now - countAt) / 700); if (k >= 3) begin(); else if (k + 1 !== countShown) { countShown = k + 1; if (k < 0) say('Ready'); else { say(3 - k); sound.beep(); } } }
   if (phase === 'run') clock = Math.max(0, (now - t0) / 1000);
-  if (phase === 'run' && mode === 'cpu') { if (run[1].tb == null && !run[1].fell && clock >= brain.tb) brake(1, brain.tb); if (clock >= brain.honk) { brain.honk = Infinity; honk(1); } }
+  if (phase === 'run') think();
   if (phase === 'run' || phase === 'settle') { clock = Math.max(0, (now - t0) / 1000); slots.forEach((_, i) => drive(i, dt, now)); }
   const front = Math.max(...run.map((r) => r.out ? 0 : r.fell ? round.edge - 2 : r.d || 0));
   if (phase === 'run' && run.every(stopped)) { phase = 'settle'; tEnd = now; sound.stop(); padText(); }
@@ -168,7 +195,7 @@ function finish() {
   setTimeout(() => {
     if (phase !== 'done' || round !== at) return;
     const many = slots.length > 2, why = many ? '' : w < 0 ? 'No point for anyone' : run[1 - w].out ? `${n[1 - w]} dropped out` : gaps[1 - w] == null ? `${n[1 - w]} went over the edge` : `${metres(Math.abs(gaps[0] - gaps[1]))} closer to the edge`;
-    const go = `${mode === 'cpu' ? 'Hold' : many ? 'Everyone hold' : 'Both hold'} for the next round`;
+    const go = `${mode === 'cpu' || (mode === 'net' && seatIds.every((id, i) => i === me || botOf(id))) ? 'Hold' : many ? 'Everyone hold' : 'Both hold'} for the next round`;
     say(w < 0 ? (many ? 'Everyone went over!' : 'Both went over!') : `${wins_(w)} the round`, matchDone ? why : why ? `${why}. ${go}` : go);
     if (many) $('big').insertBefore(results(gaps, n), $('big').children[0] || null);
     if (w >= 0) sound.win(); paintHud(); padText();
@@ -179,19 +206,19 @@ function finish() {
 // with three cars or more, a list from the closest stop to the swimmers
 function results(gaps, n) {
   const ol = document.createElement('ol'), order = slots.map((_, i) => i).sort((a, b) => (gaps[a] ?? 1e9) - (gaps[b] ?? 1e9));
-  for (const i of order) { const li = document.createElement('li'); li.className = 'c' + slots[i]; for (const t of [n[i], run[i].out ? 'Left' : gaps[i] == null ? 'Splash!' : metres(gaps[i]), run[i].out ? '' : timing(run[i])]) li.append(Object.assign(document.createElement('span'), { textContent: t })); ol.append(li); }
+  for (const i of order) { const li = document.createElement('li'); li.className = 'c' + slots[i]; li.innerHTML = `<span>${iconOf(i)}${n[i]}</span>`; for (const t of [run[i].out ? 'Left' : gaps[i] == null ? 'Splash!' : metres(gaps[i]), run[i].out ? '' : timing(run[i])]) li.append(Object.assign(document.createElement('span'), { textContent: t })); ol.append(li); }
   return ol;
 }
 function hideTags() { $('tag0').hidden = $('tag1').hidden = true; }
 // what to do better next time
-function timing(r) { if (r.tb == null) return 'Never braked'; const s = spare(round, r.tb); return Math.abs(s) < .05 ? 'Perfect timing' : `${Math.abs(s).toFixed(1)} s too ${s > 0 ? 'early' : 'late'}`; }
+function timing(r) { if (r.tb == null) return 'Never braked'; const s = spare(round, r.tb); return s < 0 && s > -.05 ? 'A hair too late' : Math.abs(s) < .05 ? 'Perfect timing' : `${Math.abs(s).toFixed(1)} s too ${s > 0 ? 'early' : 'late'}`; }
 function tags() {
   if (slots.length > 2 || run.some((r) => r.out)) return;
   const top = $('score').getBoundingClientRect().bottom + 6;
   const pos = run.map((r, i) => r.fell ? spot(floats[i].position.x, SEA + 2.4, floats[i].position.z) : spot(LANE[i], 2.1, -(r.d - 1.5)));
   const high = $('tag0').offsetHeight || 62; for (const q of pos) q.y = Math.max(q.y, top + high);
   run.forEach((r, i) => {
-    const t = $('tag' + i); if (t.hidden) { t.hidden = false; t.innerHTML = '<span></span><b></b><i></i>'; t.className = 'tag c' + slots[i]; t.firstChild.textContent = names()[i]; t.children[1].textContent = r.fell ? 'Splash!' : metres(r.gap); t.lastChild.textContent = timing(r); }
+    const t = $('tag' + i); if (t.hidden) { t.hidden = false; t.innerHTML = '<span></span><b></b><i></i>'; t.className = 'tag c' + slots[i]; t.firstChild.innerHTML = iconOf(i) + names()[i]; t.children[1].textContent = r.fell ? 'Splash!' : metres(r.gap); t.lastChild.textContent = timing(r); }
     const w = t.offsetWidth, h = t.offsetHeight, o = 1 - i; let x = pos[i].x - w / 2; const y = pos[i].y - h;
     if (Math.abs(pos[i].x - pos[o].x) < w + 10 && Math.abs(pos[i].y - pos[o].y) < h + 4) x = (pos[0].x + pos[1].x) / 2 + (pos[i].x > pos[o].x ? 5 : -w - 5);
     t.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x))}px,${Math.max(top, Math.min(H - h - 6, y))}px)`;
@@ -212,11 +239,18 @@ const isBrake = (v) => Number.isFinite(v) && v >= -1 && v < 100, count = (v) => 
 const validGame = (g) => !!g && typeof g === 'object' && [g.m, g.k, g.n].every((v) => whole(v, 1, 1e6)) && whole(g.seed, 0, U32) && moment(g.t0) && whole(g.lobby, 0, 1) && whole(g.early, -1, SEATS - 1)
   && list(g.seats, (v) => v === null || (typeof v === 'string' && v.length <= 40)) && list(g.holds, (v) => whole(v, 0, U32)) && list(g.wins, (v) => whole(v, 0, TUNE.wins)) && list(g.out, (v) => whole(v, 0, 1))
   && !!g.last && count(g.last.k) && list(g.last.brakes, (v) => v === null || isBrake(v));
-const validMine = (r) => !!r && typeof r === 'object' && (!r.hold || pairOf(r.hold, count, (v) => whole(v, 0, U32))) && (!r.brake || pairOf(r.brake, moment, isBrake)) && (!r.honk || pairOf(r.honk, count, moment)) && (!r.again || count(r.again));
+const validMine = (r) => !!r && typeof r === 'object' && (!r.hold || pairOf(r.hold, count, (v) => whole(v, 0, U32))) && (!r.brake || pairOf(r.brake, moment, isBrake)) && (!r.honk || pairOf(r.honk, count, moment)) && (!r.again || count(r.again))
+  && (!r.bots || pairOf(r.bots, moment, (b) => list(b, (v) => v === null || isBrake(v)))) && (!r.botHonks || list(r.botHonks, (h) => h === null || pairOf(h, count, moment)));
 const SIX = (v) => Array(SEATS).fill(v), EMPTY = { k: 0, brakes: SIX(null) };
 let link = null, netT0 = 0, curM = 0, curKey = '', saved = '', lock = null;
 const fresh = (m, k, seats, lobby) => ({ m, k, n: 1, seed: newSeed(), t0: 0, lobby, early: -1, seats, holds: SIX(0), wins: SIX(0), out: SIX(0), last: EMPTY });
-const recordOf = (id) => id === link.id ? link.mine : link.others.get(id)?.mine || {};
+// a bot has no phone: its brakes and honks are in the host's record, and it's always ready
+function botRecord(id) {
+  const g = link.g, s = g.seats.indexOf(id), h = (link.host ? link.mine : link.others.get(link.hostId)?.mine) || {}, b = h.bots?.[1][s];
+  return { hold: [g.k, 1], again: g.m, brake: b == null ? null : [h.bots[0], b], honk: h.botHonks?.[s] };
+}
+const silence = (id) => botOf(id) ? 0 : link.silence(id);
+const recordOf = (id) => botOf(id) ? botRecord(id) : id === link.id ? link.mine : link.others.get(id)?.mine || {};
 const taken = (g) => g.seats.map((id, s) => id ? s : -1).filter((s) => s >= 0);
 const holding = (id) => { const h = recordOf(id).hold; return h && h[0] === link.g.k ? h[1] : 0; };
 const brakeOf = (id, at) => { const b = recordOf(id).brake; return b && b[0] === at ? b[1] : null; };
@@ -242,8 +276,8 @@ const WORDS = {
 /* ---- the host's phone runs the game ---- */
 function seat(g) { // who comes and who goes, only ever between rounds. Returns the new seats, or null when nothing changed
   const seats = [...g.seats]; let changed = false;
-  seats.forEach((id, s) => { if (id && link.silence(id) > 12) { seats[s] = null; changed = true; } });
-  for (const id of link.others.keys()) if (link.here(id) && !seats.includes(id)) { const s = seats.indexOf(null); if (s < 0) { link.refuse(id); continue; } seats[s] = id; changed = true; }
+  seats.forEach((id, s) => { if (id && silence(id) > 12) { seats[s] = null; changed = true; } });
+  for (const id of link.others.keys()) if (link.here(id) && !seats.includes(id)) { let s = seats.indexOf(null); if (s < 0) s = seats.findLastIndex((x) => botOf(x)); if (s < 0) { link.refuse(id); continue; } seats[s] = id; changed = true; }
   return changed ? seats : null;
 }
 function advance(g) { // count the round and set up the next one
@@ -267,11 +301,16 @@ function lead() {
     return;
   }
   const late = link.now() > g.t0 + 400, out = [...g.out];
+  if (phase === 'wait' && late) { // this phone reloaded in the middle of a round: its bots still brake when they would have
+    const r = makeRound(g.n, g.seed), b = link.mine.bots, brakes = b?.[0] === g.t0 ? [...b[1]] : SIX(null), t = (link.now() - g.t0) / 1000; let more = false;
+    g.seats.forEach((id, s) => { const who = botOf(id); if (!who || brakes[s] != null) return; const at = timeFor(r.v, r.last - who.gap); if (t >= at) { brakes[s] = at; more = true; } });
+    if (more) return link.set({ bots: [g.t0, brakes] });
+  }
   for (const s of taken(g)) {
     const id = g.seats[s]; if (out[s] || brakeOf(id, g.t0) != null) continue;
-    const quit = holding(id) !== g.holds[s];
+    const known = id === link.id || botOf(id) || link.others.has(id), quit = known && holding(id) !== g.holds[s]; // after a reload, wait to hear from each phone first
     if (quit && !late) return link.setGame({ ...g, seed: newSeed(), t0: 0, early: s, holds: SIX(0), out: SIX(0) }); // let go before Go: everyone starts again
-    if (quit || link.silence(id) > 8) out[s] = 1; // locked the phone, left or lost the line: the others race on
+    if (quit || silence(id) > 8) out[s] = 1; // locked the phone, left or lost the line: the others race on
   }
   const racing = taken(g).filter((s) => !out[s]);
   if (racing.length < 2) return link.setGame({ ...g, seed: newSeed(), t0: 0, early: -1, holds: SIX(0), out: SIX(0) });
@@ -314,7 +353,7 @@ function look(l) {
   if (phase === 'run' || phase === 'settle') {
     const at = +curKey.split(',')[0], now = g.k === at, gone = g.last.k === at;
     slots.forEach((s, i) => {
-      if (i === me) { if (now && g.out[s] && run[i].tb == null) run[i].out = true; return; }
+      if (mineToDrive(i)) { if (now && g.out[s] && run[i].tb == null) run[i].out = true; return; }
       const r = run[i], rec = recordOf(seatIds[i]), b = rec.brake?.[0] === netT0 ? rec.brake[1] : gone ? g.last.brakes[s] : null;
       if (b != null && r.tb == null && !r.never) { if (b < 0) r.never = true; else brake(i, b); }
       else if (b == null && ((now && g.out[s]) || gone)) r.out = true;
@@ -322,7 +361,7 @@ function look(l) {
     });
   }
   const trouble = l.status !== 'linked' ? (WORDS[l.status] || WORDS.connecting)(l) : ''; $('wait').hidden = !trouble; text($('waitword'), trouble);
-  if ($('foot')) { const waits = taken(g).filter((s) => recordOf(g.seats[s]).again !== g.m); text($('foot'), trouble ? '' : l.mine.again === g.m ? `Waiting for ${listed(waits.map((s) => WHO[s]))}` : waits.length < taken(g).length ? 'Others want a rematch' : ''); }
+  if ($('foot')) { const waits = taken(g).filter((s) => recordOf(g.seats[s]).again !== g.m); text($('foot'), trouble ? '' : l.mine.again === g.m ? `Waiting for ${listed(waits.map((s) => WHO[s]))}` : taken(g).some((s) => !botOf(g.seats[s]) && !waits.includes(s)) ? 'Others want a rematch' : ''); }
   wake();
 }
 function save(l) {
@@ -364,33 +403,45 @@ function phonesCard(note = '') {
   $('shut').onclick = closeCard;
 }
 function join(code) { const old = read(localStorage, KEY); enter(old?.code === code ? old : { code }); }
+function setBots(by) { // the host picks how many of the empty seats are bots
+  const g = link.g; if (!g?.lobby) return;
+  const seats = [...g.seats], used = seats.map(botOf), left = BOTS.map((_, i) => i).filter((i) => !used.includes(BOTS[i])), s = by > 0 ? seats.indexOf(null) : seats.findLastIndex((id) => botOf(id));
+  if (s < 0 || (by > 0 && !left.length)) return;
+  seats[s] = by > 0 ? `bot-${left[Math.floor(Math.random() * left.length)]}-${newId()}` : null; link.setGame({ ...g, seats });
+}
+let peopleHtml = '';
 function lobbyCard(g, mySeat) { // the code, who's here, and for the host the button that starts the race
   if (card === 'help' || card === 'board') return;
   const name = 'lobby' + link.code, inside = mySeat >= 0;
   if (card !== name) {
     panel(name, `<p>${link.host ? 'Your code' : 'Code'}</p><div class="num" id="shown">${link.code}</div><ul id="people"></ul><p id="state" role="status"></p>
-      ${link.host ? '<button id="begin" class="main">Start the race</button>' : ''}<div class="row"><button id="share">Send invite link</button><button id="cancel">Leave</button></div>`);
+      ${link.host ? '<button id="begin" class="main">Start the race</button><div id="bots" role="group" aria-label="Number of bots"><span>Bots</span><button id="fewer" aria-label="One bot fewer">−</button><b id="botcount" role="status">0</b><button id="morebots" aria-label="One more bot">+</button></div>' : ''}<div class="row"><button id="share">Send invite link</button><button id="cancel">Leave</button></div>`);
     $('cancel').onclick = quit;
     if (link.host) $('begin').onclick = () => { const now = link.g; if (now?.lobby && taken(now).length > 1) link.setGame({ ...now, lobby: 0 }); };
+    if (link.host) {
+      $('fewer').onclick = () => setBots(-1); $('morebots').onclick = () => setBots(1);
+    }
     $('share').onclick = async () => {
       const url = location.origin + location.pathname + '#' + link.code, tell = (w) => { if ($('share')) { $('share').textContent = w; setTimeout(() => { if ($('share')) $('share').textContent = 'Send invite link'; }, 2000); } };
       if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ url }); } catch {} } else try { await navigator.clipboard.writeText(url); tell('Link copied'); } catch { tell('Copying didn’t work'); }
     };
   }
-  const here = g ? taken(g) : [], html = here.map((s) => `<li class="c${s}">${g.seats[s] === link.id ? 'You' : WHO[s]}</li>`).join('');
-  if ($('people').innerHTML !== html) $('people').innerHTML = html;
+  const here = g ? taken(g) : [], html = here.map((s) => { const id = g.seats[s], bot = botOf(id), name = id === link.id ? 'You' : nameOf(id, s); return `<li class="c${s}">${bot ? BOT_ICON : ''}${name}</li>`; }).join('');
+  if (peopleHtml !== html || !$('people').childElementCount) $('people').innerHTML = peopleHtml = html;
+  if ($('botcount')) { const n = here.filter((s) => botOf(g.seats[s])).length; text($('botcount'), String(n)); $('fewer').disabled = !n; $('morebots').disabled = here.length >= SEATS; }
   if ($('begin')) $('begin').disabled = here.length < 2;
-  text($('state'), link.status !== 'linked' ? (WORDS[link.status] || WORDS.connecting)(link) : link.host ? (here.length < 2 ? 'Read out the code. Up to 6 can play.' : `${here.length} players are in. Start when everyone’s here.`) : inside ? 'You’re in. Waiting for the start.' : g && !g.lobby ? 'They’re racing. You join at the next round.' : 'Joining');
+  text($('state'), link.status !== 'linked' ? (WORDS[link.status] || WORDS.connecting)(link) : link.host ? (here.length < 2 ? (window.ONLINE ? 'Read out the code, or pick some bots. Up to 6 can play.' : 'This private copy can’t link phones. Pick some bots to try them.') : (here.some((s) => botOf(g.seats[s])) ? 'Start when everyone’s here. If the game is full, a bot gives its seat to a real player.' : `${here.length} players are in. Start when everyone’s here.`)) : inside ? 'You’re in. Waiting for the start.' : g && !g.lobby ? 'They’re racing. You join at the next round.' : 'Joining');
 }
 function endCard() {
   const w = wins.indexOf(Math.max(...wins)), many = slots.length > 2;
-  panel('end', `<h2>${wins_(w)} the match${many ? '' : `, ${wins[w]} to ${wins[1 - w]}`}</h2>${many ? `<ul id="people">${slots.map((s, i) => [wins[i], `<li class="c${s}">${names()[i]} ${wins[i]}</li>`]).sort((a, b) => b[0] - a[0]).map((x) => x[1]).join('')}</ul>` : ''}
+  panel('end', `<h2>${wins_(w)} the match${many ? '' : `, ${wins[w]} to ${wins[1 - w]}`}</h2>${many ? `<ul id="people">${slots.map((s, i) => [wins[i], `<li class="c${s}">${iconOf(i)}${names()[i]} ${wins[i]}</li>`]).sort((a, b) => b[0] - a[0]).map((x) => x[1]).join('')}</ul>` : ''}
     ${best ? `<p>${mode !== 'pair' ? 'Your' : best.i ? 'Blue’s' : 'Red’s'} closest stop</p><div class="num">${metres(best.gap)}</div>
     ${best.saved ? '<p class="note">Saved to the closest stops.</p>' : '<form id="save"><input id="name" maxlength="16" placeholder="Name" aria-label="Name for the leaderboard" autocomplete="off" enterkeyhint="done"><button>Save</button></form><p class="note" id="msg"></p>'}` : '<p>No stop to save this time. Every try went over the edge.</p>'}
-    <button id="again" class="main">Rematch</button>${mode === 'net' ? '<p class="note" id="foot" role="status"></p>' : ''}<div class="row"><button id="tostart">${mode === 'net' ? 'Leave' : 'Start screen'}</button>${ALL_GAMES}</div>`);
+    <button id="again" class="main">Rematch</button>${mode === 'net' ? '<p class="note" id="foot" role="status"></p>' : ''}<div class="row">${mode === 'net' && link.host ? '<button id="tolobby">Change players</button>' : ''}<button id="tostart">${mode === 'net' ? 'Leave' : 'Start screen'}</button>${ALL_GAMES}</div>`);
   $('again').onclick = () => { if (performance.now() - opened < 400) return; if (mode !== 'net') return newMatch(mode, driver); $('again').disabled = true; link.set({ again: link.g.m }); };
   if (mode === 'net') $('again').disabled = link.mine.again === link.g.m;
   $('tostart').onclick = quit;
+  if ($('tolobby')) $('tolobby').onclick = () => { const now = link.g; link.setGame(fresh(now.m + 1, now.k + 1, now.seats, 1)); };
   if ($('save')) {
     $('name').value = board.name;
     $('save').onsubmit = async (e) => {
@@ -418,6 +469,7 @@ function helpCard() {
     <p><b>It gets harder</b>In the first two rounds the game tells you what each hint means. From round 4 some hints can be missing, and from round 5 one can be a false alarm. Gulls fly up somewhere near the edge too. Sheep mean nothing.</p>
     <p><b>Learn from each round</b>When the fog clears, you see how many seconds too early or too late you braked. The cars get faster every round, so they need more room to stop.</p>
     <p><b>2 to 6 phones</b>One player starts a game and shares the code. You all see the same road, and each of you drives your own car. The closest stop wins the round. Someone who joins late starts at the next round.</p>
+    <p><b>Bots</b>Whoever starts the game picks how many bots play, from none to five. They have a small robot face by their name. Some are careful and some are bold, and your honk can scare them. If the game is full, a bot gives its seat to a real player.</p>
     </div><div class="row"><button id="shut" class="main">Got it</button>${phase === 'home' ? '' : `<button id="quit">${link ? 'Leave this game' : 'Start screen'}</button>`}</div>`);
   $('shut').onclick = closeCard; if ($('quit')) $('quit').onclick = quit;
 }
