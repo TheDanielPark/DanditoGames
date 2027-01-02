@@ -6,7 +6,7 @@
      live         1: the picture fills in while you pick, 0: it stays blank
      from         0 the game's drawings, 1 the players' own pictures, 2 both
      keep         the drawings this room already had, while everybody is in the lobby
-     p:<id>       a player { name, at (order of joining), gone }
+     p:<id>       a player { name, at (order of joining), gone, bot }
      m:<id>       how many pictures of their own a player has on their phone
      round        { r, n, of, clock, live, from, who, src, used, took, scores, at }
                   src: number of the drawing, or the player whose own picture is up. took: how many of each player's were up already
@@ -14,6 +14,7 @@
      g:<id>       { r, c }          a color
      show         { r, in, i, at }  whose colors count. This ends the picking. i is 1 after the last picture, for who won
      n:<id>       { r, on }         a vote to move on
+   Bots send nothing: every phone works out the same color for them from the round's id and the bot's name (see guessed).
    No finger movement is ever sent, only the color somebody hands in. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -43,7 +44,7 @@ function valid(key, v) {
   if (/^m:[0-9a-f]{16}$/.test(key)) return int(v, 0, 999);
   if (key === 'round' && v === null) return true; // back in the lobby
   if (!v || typeof v !== 'object') return false;
-  if (/^p:[0-9a-f]{16}$/.test(key)) return typeof v.name === 'string' && v.name !== '' && v.name === clean(v.name) && int(v.at, 0, 1e6);
+  if (/^p:[0-9a-f]{16}$/.test(key)) return typeof v.name === 'string' && v.name !== '' && v.name === clean(v.name) && int(v.at, 0, 1e6) && (v.bot === undefined || v.bot === true);
   const ids = (a) => Array.isArray(a) && a.length <= MOST && a.every((i) => ID.test(i)) && new Set(a).size === a.length;
   const sums = (o, most) => !!o && typeof o === 'object' && Object.keys(o).length <= 60 && Object.entries(o).every(([i, n]) => ID.test(i) && int(n, 0, most));
   if (!ID.test(v.r)) return false;
@@ -59,10 +60,32 @@ function valid(key, v) {
 let room = null, me = null;
 const person = (id) => room.get('p:' + id);
 const players = () => Object.keys(room.state).filter((k) => k.startsWith('p:')).map((k) => ({ id: k.slice(2), ...room.get(k) })).filter((p) => !p.gone).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)).slice(0, MOST);
+const isBot = (id) => !!person(id)?.bot;
+const people = () => players().filter((p) => !p.bot);
 const nameOf = (id) => person(id)?.name ?? 'Someone';
+const tag = (id) => isBot(id) ? ' <i class="tag">bot</i>' : '';
 const You = (id) => id === me ? 'You' : esc(nameOf(id));
 const solo = () => room?.code === 'SOLO';
 const least = () => solo() ? 1 : 2;
+const alone = () => solo() && players().length < 2;
+
+/* ---------- bots ---------- */
+const BOTS = { Beige: 1.25, Mauve: .6, Khaki: 1, Sepia: .8, Teal: .45, Taupe: 1.1, Ochre: .7, Puce: 1.4, Umber: .9 }; // how far off each one tends to be
+const LAST_BOT = (all) => all.filter((p) => p.bot).at(-1);
+function guessed(r, name, hex) { // what a bot hands in: remembered a bit wrong, now and then a lot. Only plain sums, so it comes out the same on every phone
+  let h = 2166136261; for (const c of r + name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const roll = () => { h = h + 0x6d2b79f5 >>> 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const about = () => roll() + roll() + roll() - 1.5, off = (BOTS[name] || 1) * (roll() < .12 ? 2.2 : 1), fit = (n) => Math.min(1, Math.max(0, n));
+  const [a, b, c] = toHsv(fromHex(hex));
+  return toHex(toRgb([(a + about() * 20 * off + 360) % 360, b < .06 ? b : fit(b + (about() * .26 + .03) * off), fit(c + about() * .24 * off)]));
+}
+function setBots(more) {
+  const last = LAST_BOT(players());
+  if (!more) return stand().stage === 'lobby' && last && room.put({ ['p:' + last.id]: { ...person(last.id), gone: true } });
+  const all = players(), free = Object.keys(BOTS).filter((n) => !all.some((p) => p.name === n));
+  if (stand().stage === 'lobby' && all.length < MOST && free.length) room.put({ ['p:' + newId()]: { name: any(free), at: lastAt() + 1, bot: true } });
+}
+const lastAt = () => Math.max(-1, ...Object.keys(room.state).filter((k) => k.startsWith('p:')).map((k) => room.get(k).at));
 
 function stand() {
   const round = room.get('round');
@@ -72,7 +95,7 @@ function stand() {
   const pic = now('pic'), show = pic && now('show'), colors = {}, s = { round, pic, show, colors, here };
   if (!pic) return { ...s, stage: 'load', at: round.at };
   Object.assign(s, pic.photo ? { name: pic.photo.name || 'This picture', hex: pic.photo.hex, line: 'From ' + nameOf(round.src), photo: pic.photo } : { name: PICS[pic.q][0], hex: PICS[pic.q][2].slice(1), line: PICS[pic.q][3], q: pic.q });
-  for (const id of round.who) { const g = now('g:' + id); if (g) colors[id] = g.c; }
+  for (const id of round.who) { const g = now('g:' + id); if (g) colors[id] = g.c; else if (isBot(id)) colors[id] = guessed(round.r, nameOf(id), s.hex); }
   if (!show) { s.waiting = round.who.filter((id) => !colors[id] && here(id)); return { ...s, stage: 'pick', end: pic.end, at: pic.at, due: !s.waiting.length || (!!pic.end && room.timed && room.now() > pic.end + GRACE) }; }
   s.gain = {}; s.scores = { ...round.scores };
   for (const id of round.who) { s.gain[id] = show.in.includes(id) && colors[id] ? accuracy(colors[id], s.hex) : 0; s.scores[id] = (round.scores[id] || 0) + s.gain[id]; }
@@ -138,12 +161,12 @@ function submit(s) { const d = drafted(s), r = s.round.r, c = mixed(d); hand('g'
 
 /* Moving on takes more than half of everybody whose phone is awake */
 function votes(s) {
-  const all = players().map((p) => p.id), up = all.filter((id) => room.awake(id)), yes = up.filter((id) => { const v = room.get('n:' + id); return v?.r === s.round.r && v.on === s.stage; });
+  const all = people().map((p) => p.id), up = all.filter((id) => room.awake(id)), yes = up.filter((id) => { const v = room.get('n:' + id); return v?.r === s.round.r && v.on === s.stage; });
   const need = solo() ? 1 : Math.floor(up.length / 2) + 1, mine = yes.includes(me) || handed(s, 'n' + s.stage);
   return { all, yes, need, mine, count: yes.length + (mine && !yes.includes(me) ? 1 : 0), enough: yes.length >= need };
 }
 const onward = (s) => s.stage === 'pick' ? toShow(s, Object.keys(s.colors)) : s.last ? { show: { ...s.show, i: 1 } } : deal({ ...s.round, n: s.round.n + 1, scores: s.scores });
-const slow = (s) => s.stage === 'pick' && !s.end && room.now() - s.at > 30000 && Object.keys(s.colors).length > 0;
+const slow = (s) => s.stage === 'pick' && !s.end && room.now() - s.at > 30000 && Object.keys(s.colors).some((id) => !isBot(id));
 const open = (s) => s.stage === 'show' ? s.known : slow(s);
 function vote() {
   const s = stand(), v = open(s) && votes(s), r = s.round?.r, on = s.stage;
@@ -163,7 +186,7 @@ function steer(s) {
   if (stage === 'pick' && s.end && room.timed && room.now() >= s.end && s.round.who.includes(me) && !s.colors[me] && !handed(s, 'g') && drafted(s).done) submit(s);
   const ready = (s) => s.stage === 'load' ? room.now() - s.at > PATIENCE || !s.here(s.round.src) || (s.round.src === me && !ALBUM.all.length) : s.due || (open(s) && votes(s).enough);
   if (!ready(s) || room.timers?.lead) return;
-  const line = s.round.who.filter((id) => s.here(id) && room.awake(id)), at = line.indexOf(me);
+  const line = s.round.who.filter((id) => s.here(id) && !isBot(id) && room.awake(id)), at = line.indexOf(me);
   room.later('lead', 250 + 600 * (at < 0 ? line.length : at), () => {
     const now = stand();
     if (now.round?.r !== r || now.stage !== stage || !ready(now)) return;
@@ -176,12 +199,13 @@ function steer(s) {
 /* ---------- the room ---------- */
 const seated = () => me && players().some((p) => p.id === me);
 function sit() {
-  const now = players();
-  if (now.length >= MOST) return;
-  const all = Object.keys(room.state).filter((k) => k.startsWith('p:')).map((k) => room.get(k)), used = now.map((p) => p.name.toLowerCase());
+  const now = players(), full = now.length >= MOST, bot = LAST_BOT(now);
+  if (full && !bot) return;
+  const used = now.map((p) => p.name.toLowerCase());
   let name = clean(read(localStorage, 'party-name')) || 'Guest';
   for (let n = 2, base = name; used.includes(name.toLowerCase()); n++) name = clean(base.slice(0, 9)) + ' ' + n;
-  room.put({ ['p:' + me]: { name, at: Math.max(-1, ...all.map((p) => p.at)) + 1 }, ...(ALBUM.all.length && { ['m:' + me]: ALBUM.all.length }) });
+  room.put({ ['p:' + me]: { name, at: lastAt() + 1 }, ...(full && { ['p:' + bot.id]: { ...person(bot.id), gone: true } }), // a bot makes room for a person
+    ...(ALBUM.all.length && { ['m:' + me]: ALBUM.all.length }) });
   SFX.join();
 }
 const tell = () => { if (room && seated() && own(me) !== (room.get('m:' + me) || 0)) room.spread('album', 600, () => room && own(me) !== (room.get('m:' + me) || 0) && room.put({ ['m:' + me]: Math.min(999, own(me)) })); };
@@ -204,7 +228,7 @@ function changed(from) {
       const mine = person(me);
       if (mine?.gone && !beaten) removed = true; // the others took this phone out while it was asleep
       else if (mine && !mine.gone) { beaten = true; return room.put({ ['p:' + me]: { ...mine, gone: true } }); } // two came for the last place, and the other was first
-      else if (room.joined && room.synced && players().length < MOST) room.polite('sit', Math.random() * 900, () => { if (!seated() && !removed) sit(); });
+      else if (room.joined && room.synced && people().length < MOST) room.polite('sit', Math.random() * 900, () => { if (!seated() && !removed) sit(); });
     }
     const now = room.mark();
     if (now !== saved) {
@@ -325,7 +349,7 @@ function draw() {
   $('line').hidden = room.joined || Date.now() - opened < 2500 || !(Date.now() - room.opened > 1500 || room.tries > 1);
   if (!room.get('open')) return wait(`Looking for ${room.code}`, Date.now() - opened > 8000 ? 'No answer yet. Check the code, and ask someone in the room to open the game on their phone.' : 'One moment.', plain('leave', 'Cancel'));
   if (removed) return wait(`You’re out of ${room.code}`, 'The others took you out while your phone was away.', button('sit', 'Join again') + plain('leave', 'Leave'));
-  if (!seated()) return players().length < MOST ? wait(`Joining ${room.code}`, 'One moment.', plain('leave', 'Cancel')) : wait(`${room.code} is full`, 'Ten is the most. If someone leaves, you’ll join by yourself.', plain('leave', 'Cancel'));
+  if (!seated()) return people().length < MOST ? wait(`Joining ${room.code}`, 'One moment.', plain('leave', 'Cancel')) : wait(`${room.code} is full`, 'Ten is the most. If someone leaves, you’ll join by yourself.', plain('leave', 'Cancel'));
   const s = stand(), now = s.round ? s.round.r + s.stage : 'lobby', t = room.now();
   clearTimeout(timer);
   const next = [s.end, s.end && s.end + GRACE + 5, s.stage === 'show' && s.show.at + DRUM].filter((x) => x && x > t);
@@ -335,7 +359,7 @@ function draw() {
     if (!$('over').hidden && !['help', 'room'].includes($('over').dataset.kind)) close();
     if (s.stage === 'pick') { if (s.q !== undefined) note(s.q); tint(mixed(drafted(s))); if (news) { SFX.deal(); buzz(60); } }
     if (s.stage === 'show' && news && !s.known) drum();
-    if (s.stage === 'over' && news && (solo() || winners(s).includes(me))) cheer();
+    if (s.stage === 'over' && news && (alone() || winners(s).includes(me))) cheer();
   }
   ({ lobby, load: loading, pick: picking, show: showing, over: ended })[s.stage](s);
   const c = $('clock');
@@ -343,11 +367,12 @@ function draw() {
   if (s.round) steer(s);
 }
 
-const seats = () => players().map((p) => `<li><b>${esc(p.name)}</b>${p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`}${own(p.id) ? `<small>${many(own(p.id), 'picture')}</small>` : ''}</li>`).join('');
+const seats = () => players().map((p) => `<li><b>${esc(p.name)}</b>${p.id === me ? '<i>you</i>' : p.bot ? `<i>bot</i>${stand().stage === 'lobby' ? `<button class="out" data-do="out" data-v="${p.id}">Take out</button>` : ''}` : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`}${own(p.id) ? `<small>${many(own(p.id), 'picture')}</small>` : ''}</li>`).join('');
 const choice = (act, now, all, name) => `<h2>${name}</h2><div class="opts" role="group" aria-label="${name}" style="--n:${all.length}">${all.map(([v, text]) => `<button data-do="${act}" data-v="${v}" aria-pressed="${now === v}">${text}</button>`).join('')}</div>`;
 function lobby() {
-  const n = players().length, left = least() - n;
-  view('lobby', `${solo() ? '<h2 class="alone">Playing alone</h2>' : `<p class="lead">Your code</p><p class="big">${room.code}</p>${plain('share', 'Send invite link')}<ul class="seats">${seats()}${left > 0 ? '<li class="free"><b>Waiting for one more</b></li>' : ''}</ul>`}
+  const n = players().length, left = least() - n, bots = n - people().length;
+  view('lobby', `${solo() ? `<h2 class="alone">Playing ${n > 1 ? 'with bots' : 'alone'}</h2>` : `<p class="lead">Your code</p><p class="big">${room.code}</p>${plain('share', 'Send invite link')}<ul class="seats">${seats()}${left > 0 ? '<li class="free"><b>Waiting for one more</b></li>' : ''}</ul>`}${solo() && n > 1 ? `<ul class="seats">${seats()}</ul>` : ''}
+    <div class="bots" role="group" aria-label="Bots"><h2>Bots</h2><button data-do="bot" data-v="-1" aria-label="One bot less" ${bots ? '' : 'disabled'}>−</button><b role="status">${bots}</b><button data-do="bot" data-v="1" aria-label="One bot more" ${n < MOST && bots < Object.keys(BOTS).length ? '' : 'disabled'}>+</button></div>
     ${choice('of', rounds(), [[3, '3'], [5, '5'], [8, '8']], 'Pictures')}
     ${pool() ? choice('from', from(), [[0, 'The game’s'], [1, solo() ? 'Mine' : 'Ours'], [2, 'Both']], 'Which ones') : ''}${albumLink()}
     ${choice('clock', clock(), [[0, '20 s'], [1, '45 s'], [2, 'No clock']], 'Time to mix')}
@@ -391,8 +416,8 @@ function showing(s) {
   if (view('result known', `${bar(s)}<h2>${esc(s.name)}</h2><div class="easel"><div class="under">${shot(s, mine || '')}</div><div class="wipe">${shot(s, real)}</div></div>
     <div class="pair"><div class="chip" style="--c:#${mine || 'dedede'}"><b>${mine ? 'Your color' : 'No color from you'}</b>${mine ? `<small>#${mine.toUpperCase()}</small>` : ''}</div><div class="chip" style="--c:#${s.hex}"><b>The real one</b><small>#${s.hex.toUpperCase()}</small></div></div>
     <p class="score" role="status">${mine ? `<b>${pct(s.gain[me])}%</b> ${verdict(s.gain[me])}` : 'Nothing handed in'}</p><p class="small">${esc(s.line)}</p>
-    ${solo() ? '' : `<ol class="ranks">${order.map((id, i) => `<li class="${id === me ? 'me' : ''}"><span>${1 + order.filter((x) => s.gain[x] > s.gain[id]).length}</span><div class="mini">${shot(s, s.colors[id], 120)}</div><b>${You(id)}</b><em>${pct(s.gain[id])}%</em></li>`).join('')}${none.map((id) => `<li class="no"><span></span><div class="mini">${shot(s, '', 120)}</div><b>${You(id)}</b><em>0%</em></li>`).join('')}</ol>`}
-    ${ballot(s, s.last ? solo() ? 'See how you did' : 'Who won?' : 'Next picture')}`, key + 'known') && s.photo) develop(s.photo);
+    ${alone() ? '' : `<ol class="ranks">${order.map((id, i) => `<li class="${id === me ? 'me' : ''}"><span>${1 + order.filter((x) => s.gain[x] > s.gain[id]).length}</span><div class="mini">${shot(s, s.colors[id], 120)}</div><b>${You(id)}${tag(id)}</b><em>${pct(s.gain[id])}%</em></li>`).join('')}${none.map((id) => `<li class="no"><span></span><div class="mini">${shot(s, '', 120)}</div><b>${You(id)}</b><em>0%</em></li>`).join('')}</ol>`}
+    ${ballot(s, s.last ? alone() ? 'See how you did' : 'Who won?' : 'Next picture')}`, key + 'known') && s.photo) develop(s.photo);
 }
 
 const order = (s) => Object.keys(s.scores).filter((id) => s.here(id) || s.scores[id]).sort((a, b) => s.scores[b] - s.scores[a] || (nameOf(a) < nameOf(b) ? -1 : 1));
@@ -400,13 +425,13 @@ const winners = (s) => { const o = order(s); return o.filter((id) => s.scores[id
 function ended(s) {
   const o = order(s), w = winners(s), average = (id) => Math.round(s.scores[id] / s.round.of), past = draft.past.filter(Boolean);
   let best = '';
-  if (solo()) {
+  if (alone()) {
     const key = 'color-best-' + s.round.of, old = read(localStorage, key) || 0, n = average(me);
     if (ended.r !== s.round.r) { ended.r = s.round.r; ended.old = old; if (n > old) write(localStorage, key, n); }
     best = n > ended.old ? (ended.old ? `<p class="lead">A new best. Before it was ${pct(ended.old)}%.</p>` : '') : `<p class="lead">Your best for ${s.round.of} pictures is ${pct(ended.old)}%.</p>`;
   }
-  view('over', `${solo() ? `<p class="lead">Your accuracy</p><h1>${pct(average(me))}%</h1>${best}` : `<h1>${!w.length ? 'Nobody wins' : w.length === 1 && w[0] === me ? 'You win!' : `${names(w.map(You))} ${w.length === 1 ? 'wins' : 'win'}!`}</h1><p class="small">Average over ${s.round.of} pictures</p>
-    <ol class="ranks">${o.map((id) => `<li class="${id === me ? 'me' : ''}"><span>${1 + o.filter((x) => s.scores[x] > s.scores[id]).length}</span><b>${You(id)}</b><em>${pct(average(id))}%</em></li>`).join('')}</ol>`}
+  view('over', `${alone() ? `<p class="lead">Your accuracy</p><h1>${pct(average(me))}%</h1>${best}` : `<h1>${!w.length ? 'Nobody wins' : w.length === 1 && w[0] === me ? 'You win!' : `${names(w.map(You))} ${w.length === 1 ? 'wins' : 'win'}!`}</h1><p class="small">Average over ${s.round.of} pictures</p>
+    <ol class="ranks">${o.map((id) => `<li class="${id === me ? 'me' : ''}"><span>${1 + o.filter((x) => s.scores[x] > s.scores[id]).length}</span><b>${You(id)}${tag(id)}</b><em>${pct(average(id))}%</em></li>`).join('')}</ol>`}
     ${past.length ? `<h2>Your colors</h2><ul class="past">${past.map((p) => `<li><div><i style="--c:${p.mine ? '#' + p.mine : 'var(--none-flat)'}"></i><i style="--c:#${p.hex}"></i></div><b>${esc(p.name)}</b><em>${pct(p.n)}%</em></li>`).join('')}</ul><p class="small">Yours on the left, the real one on the right.</p>` : ''}
     ${players().length >= least() ? button('again', 'Play again') : ''}${plain('lobby', solo() ? 'Change the game' : 'Back to the room')}`);
 }
@@ -421,6 +446,7 @@ const help = () => sheet('help', `<h2>How to play</h2>
   <h3>Handing in</h3><p>Once you hand it in, it’s final. If time runs out, the color you have is handed in for you.</p>
   <h3>Points</h3><p>100% is the exact same color. It’s measured the way eyes see it, so being a little too dark costs less than being the wrong color. The best average over all the pictures wins.</p>
   <h3>Your own pictures</h3><p>Load any picture from your phone and tap the color to take out. It stays on your phone, and only goes to the people in your room while it’s being played.</p>
+  <h3>Bots</h3><p>Pick how many before you start. They mix from memory too, so they’re sometimes close and sometimes way off. Teal and Mauve have the best eyes, Puce the worst. A bot leaves if a person needs its place.</p>
   <h3>Moving on</h3><p>The next picture comes up once more than half of you tap Next.</p>
   <h3>Tips</h3><p>The parts that are still there help. Compare your color with them: is it darker than the outline, brighter than the background? Most people remember colors stronger than they are.</p>${button('close', 'Got it')}`);
 const menu = () => sheet('room', `${solo() ? '<h2>Menu</h2>' : `<h2>Room ${room.code}</h2><ul class="seats">${seats()}</ul><p class="small">Someone new joins from the next picture.</p>${button('share', 'Send invite link')}`}${plain('leave', solo() ? 'Stop playing' : 'Leave the room')}${plain('close', 'Close')}`);
@@ -480,12 +506,13 @@ const setting = (key) => (v) => room.soon(key, () => { if (stand().stage === 'lo
 const nextEdit = () => line.length ? edit(line.shift()) : album();
 const changedAlbum = () => { tell(); if (room) draw(); else document.querySelector('.home [data-do=album]')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: albumLink() }).firstChild); };
 const DO = {
+  bot: (v) => setBots(+v > 0), // at once, so that three quick taps are three bots
   open: () => named() && enter(newCode(), { make: true }),
   solo: () => { if ($('name')) write(localStorage, 'party-name', clean($('name').value) || null); enter('SOLO', { make: true }); },
   enter: (v) => named() && enter(v),
   back: () => { const old = read(sessionStorage, KEY) || read(localStorage, KEY), state = {}; for (const [k, e] of Object.entries(old.state || {})) if (Array.isArray(e) && valid(k, e[0])) state[k] = e; enter(old.code, { id: old.id, ahead: old.ahead, state }); },
   home: () => home(), leave: () => { close(); leave(); }, close, album: () => album(), sit: () => { removed = false; sit(); draw(); },
-  out: (id) => { if (person(id) && !room.awake(id)) room.soon('out' + id, () => { if (!person(id).gone && !room.awake(id)) room.put({ ['p:' + id]: { ...person(id), gone: true } }); if (!$('over').hidden) menu(); }); },
+  out: (id) => { const may = () => isBot(id) ? stand().stage === 'lobby' : !room.awake(id); if (person(id) && may()) room.soon('out' + id, () => { if (!person(id).gone && may()) room.put({ ['p:' + id]: { ...person(id), gone: true } }); if (!$('over').hidden) menu(); }); },
   share: async (_, b) => {
     const url = location.origin + location.pathname + '#' + room.code, word = b.textContent, tell = (w) => { b.textContent = w; setTimeout(() => { b.textContent = word; }, 2000); };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ url }); } catch {} }
