@@ -8,7 +8,8 @@
      up           { k, p }        the next puzzle from that list, kept ready so that anyone can start it
      round        { r, n, k, p, o, who, wins }    p: four of [title, [four words]], easiest first; o: where the words lie
      d:<id>       { r, g, q }     a player's guesses, each four word numbers in hex (group * 4 + place); q: gave up
-     x:<id>       { r }           the others went on without this player */
+     x:<id>       { r }           the others went on without this player
+     n:<id>       { r }           ready for the next puzzle, which starts once everyone is */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, MOST = 6, WRONG = 4, KEEP = 24 * 3600e3, KEY = 'common-thread';
@@ -37,7 +38,7 @@ function valid(key, v) {
   if (key === 'round') return ID.test(v.r) && int(v.n, 1, 1e5) && typeof v.k === 'string' && v.k.length < 40 && puzzleOk(v.p) && Array.isArray(v.o) && v.o.length === 16 && new Set(v.o).size === 16 && v.o.every((i) => int(i, 0, 15))
     && Array.isArray(v.who) && int(v.who.length, 1, MOST) && v.who.every((i) => ID.test(i)) && !!v.wins && typeof v.wins === 'object' && Object.entries(v.wins).every(([i, n]) => ID.test(i) && int(n, 0, 1e5));
   if (!id || !ID.test(v.r)) return false;
-  return kind === 'x' || (kind === 'd' && Array.isArray(v.g) && v.g.length <= 7 && v.g.every((g) => /^[0-9a-f]{4}$/.test(g) && new Set(g).size === 4));
+  return kind === 'x' || kind === 'n' || (kind === 'd' && Array.isArray(v.g) && v.g.length <= 7 && v.g.every((g) => /^[0-9a-f]{4}$/.test(g) && new Set(g).size === 4));
 }
 
 /* ---------- pictures ---------- */
@@ -148,6 +149,12 @@ function start(over) {
   room.set('round', { r: newId(), n: s.round && !over ? s.round.n + 1 : 1, k: next.k, p: next.p, o: mix([...Array(16).keys()]), who, wins });
 }
 
+const unready = (s) => players().filter((p) => room.get('n:' + p.id)?.r !== s.round.r).map((p) => p.id);
+function goOn() { // everyone pressed Next, and the first phone that's awake deals
+  const s = stand();
+  if (s.stage === 'done' && !unready(s).length && players().find((p) => room.awake(p.id))?.id === me) start(false);
+}
+
 /* ---------- the room ---------- */
 const seated = () => me && players().some((p) => p.id === me);
 function sit() {
@@ -182,7 +189,7 @@ function changed(from) {
     if (seated()) {
       const now = bits();
       if (room.get('h:' + me) !== now && (now !== '0' || room.get('h:' + me))) return room.set('h:' + me, now);
-      ready();
+      ready(); goOn();
     }
     const mark = room.mark();
     if (mark !== saved) {
@@ -353,7 +360,11 @@ function ending(s) {
   }).join('');
   const head = s.stage !== 'done' ? `Waiting for ${esc(names(s.waiting.map((p) => nameOf(p.id))))}` : !group ? (s.mine?.found.length === 4 ? 'You got them all' : 'That was the answer') : !s.best.length ? 'Nobody wins this one'
     : s.best.length > 1 ? `${esc(names(s.best.map((id) => id === me ? 'you' : nameOf(id)).sort((a, b) => (a === 'you') - (b === 'you'))))} tie`.replace(/^you/, 'You') : s.best[0] === me ? 'You win this one!' : `${esc(nameOf(s.best[0]))} wins this one`;
-  return `<h2>${head}</h2><ul class="ends">${rows}</ul>${s.stage === 'done' ? button('next', 'Next puzzle') + plain('lobby', LONE ? 'Change puzzles' : 'Back to the room') : s.waiting.filter((p) => !room.awake(p.id)).map((p) => `<p class="small">${esc(nameOf(p.id))}’s phone looks asleep. <button class="link" data-do="skip" data-v="${p.id}">Go on without ${esc(nameOf(p.id))}</button></p>`).join('')}`;
+  const left = s.stage === 'done' ? unready(s) : [], asleep = left.filter((id) => !room.awake(id));
+  const next = () => players().length < 2 ? button('next', 'Next puzzle') + plain('lobby', LONE ? 'Change puzzles' : 'Back to the room')
+    : (left.includes(me) ? button('next', 'Next puzzle') : button('next', 'You’re ready', 'disabled')) + `<p class="small" role="status">${left.length === players().length ? 'The next puzzle starts when everyone has pressed Next.' : left.length === 1 && left[0] === me ? 'Everyone else is ready.' : `Waiting for ${esc(names(left.map((id) => id === me ? 'you' : nameOf(id)).sort((a, b) => (a === 'you') - (b === 'you'))))} to press Next.`}</p>`
+      + asleep.filter((id) => id !== me).map((id) => `<p class="small">${esc(nameOf(id))}’s phone looks asleep. <button class="link" data-do="nextfor" data-v="${id}">Go on without ${esc(nameOf(id))}</button></p>`).join('');
+  return `<h2>${head}</h2><ul class="ends">${rows}</ul>${s.stage === 'done' ? next() : s.waiting.filter((p) => !room.awake(p.id)).map((p) => `<p class="small">${esc(nameOf(p.id))}’s phone looks asleep. <button class="link" data-do="skip" data-v="${p.id}">Go on without ${esc(nameOf(p.id))}</button></p>`).join('')}`;
 }
 
 /* ---------- pop-ups ---------- */
@@ -365,7 +376,7 @@ const help = () => sheet('help', `<h2>How to play</h2>
   <h3>The goal</h3><p>The 16 words make four groups of four, and something links the words in each group. Find all four groups.</p>
   <h3>Playing</h3><p>Tap four words and press Submit. A right group moves to the top with its name. If three of your four belong together, you’ll see “One away...”.</p><p>You can be wrong four times, and the fourth ends your puzzle. Right groups don’t cost anything, and there’s no time limit.</p>
   <h3>The colors</h3><p>Yellow is the easiest, then green, then blue. Purple is the hardest, and often plays with the words themselves: how they sound, what’s hidden in them, or what comes before or after them.</p>
-  <h3>Together</h3><p>Everyone gets the same words on their own phone. The little squares show how many groups the others have. Most groups wins, then fewest wrong guesses. If that’s the same, you both win.</p>
+  <h3>Together</h3><p>Everyone gets the same words on their own phone. The little squares show how many groups the others have. Most groups wins, then fewest wrong guesses. If that’s the same, you both win.</p><p>The next puzzle starts once everyone has pressed Next.</p>
   <h3>Tips</h3><p>Some words fit two groups. If five words fit, leave that group and find another first. Shuffle helps you see the words with fresh eyes.</p>${button('close', 'Got it')}`);
 function menu() {
   const s = stand(), busy = s.mine && !s.mine.done;
@@ -394,7 +405,8 @@ const DO = {
   paste: () => $('pasted').value.trim() ? takeText($('pasted').value, 'the pasted list') : toast('Paste your list in the box first'),
   forget: () => { list = null; try { localStorage.removeItem('thread-list'); } catch {} if (room.get('own')?.by === me) room.set('own', null); listSheet(); },
   start: () => stand().stage === 'lobby' && start(true),
-  next: () => stand().stage === 'done' && start(false),
+  next: () => { const s = stand(); if (s.stage === 'done' && seated()) room.set('n:' + me, { r: s.round.r }); },
+  nextfor: (id) => { const s = stand(); if (s.stage === 'done' && person(id) && !room.awake(id)) room.set('n:' + id, { r: s.round.r }); },
   lobby: () => stand().stage === 'done' && room.set('round', null),
   joinin: () => { const s = stand(); if (s.stage === 'play' && !s.mine) room.set('d:' + me, { r: s.round.r, g: [] }); },
   skip: (id) => { const s = stand(); if (s.waiting?.some((p) => p.id === id)) room.set('x:' + id, { r: s.round.r }); },
