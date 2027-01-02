@@ -347,12 +347,12 @@ const buzz = (n) => { try { navigator.vibrate?.(n); } catch {} };
 
 /* ---------- screens ---------- */
 function view(name, html, step = '') { // only what changed is drawn again. A new step starts from the top of the page
-  const main = $('main');
-  if (view.last === html && view.now === name + step) return false;
+  const main = $('main'), plainly = html.replace(/\b[gc]\d+\b/g, ''); // every drawing gets a new number for its colors, which is no change
+  if (view.now === name + step && (view.last === plainly || document.activeElement?.id === 'own')) return false; // and nobody is interrupted while typing
   const same = view.now === name + step, at = document.activeElement?.closest?.('#main [data-do]');
   const focus = at && `[data-do="${at.dataset.do}"]` + (at.dataset.v ? `[data-v="${at.dataset.v}"]` : '');
   const film = same && reel?.box.isConnected && html.includes('id="film"') ? reel.box : null; // a film that's running stays where it is, and only what's around it changes
-  view.last = html; view.now = name + step; release();
+  view.last = plainly; view.now = name + step; release();
   if (film) {
     const fresh = document.createElement('template'); fresh.innerHTML = html;
     for (const x of [...main.childNodes]) if (x !== film) x.remove();
@@ -371,14 +371,14 @@ function home(msg = '') {
   history.replaceState(null, '', location.pathname);
   $('code').hidden = $('over').hidden = $('line').hidden = true; view.last = null; was = '';
   const old = read(sessionStorage, KEY) || read(localStorage, KEY), again = old && CODE.test(old.code) && Date.now() - old.at < KEEP;
-  view('home', `${title}<p id="msg" role="alert">${esc(msg)}</p>${again ? button('back', `Go back to ${esc(old.code)}`) : ''}${nameField()}
+  view('home', `${title}<p id="msg" role="alert">${esc(msg)}</p>${again ? button('back', `Go back to ${esc(old.code)}`) : ''}${showMe('New here? See how it works')}${nameField()}
     ${LONE ? button('solo', 'Play with pretend guests') + '<p class="small">This private copy can’t link phones, so five pretend guests come to dinner.</p>'
     : button('open', 'Start a room', '', again ? 'plain' : '') + `<form class="join"><label class="field"><span>Or join with a code</span><input id="typed" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label><button class="b plain">Join</button></form>
     <p class="small">4 to 10 players, each on their own phone, in one room or on a call.</p><button class="link" data-do="solo">Try it alone with pretend guests</button>`}`);
   const form = document.querySelector('.join');
   if (form) form.onsubmit = (x) => { x.preventDefault(); const code = $('typed').value.trim().toUpperCase(); if (!CODE.test(code)) return say('A code is four letters, like KRTB. It never has vowels.'); if (named()) enter(code); };
 }
-function invited(code) { view('home', `${title}<p id="msg" role="alert"></p>${nameField()}${button('enter', `Join ${code}`, `data-v="${code}"`)}${plain('home', 'Start my own room')}`); }
+function invited(code) { view('home', `${title}<p id="msg" role="alert"></p>${nameField()}${button('enter', `Join ${code}`, `data-v="${code}"`)}${showMe('New here? See how it works')}${plain('home', 'Start my own room')}`); }
 const say = (text) => { const m = $('msg'); if (m) m.textContent = text; };
 function named() {
   const name = clean($('name').value);
@@ -401,7 +401,7 @@ function draw() {
   if (next.length) timer = setTimeout(draw, Math.min(...next) - t + 5);
   if (now !== was) {
     const news = was !== ''; was = now;
-    if (!$('over').hidden && !['help', 'room'].includes($('over').dataset.kind)) close();
+    if (!$('over').hidden && !['help', 'room', 'tour'].includes($('over').dataset.kind)) close();
     if (news && ['evening', 'ask', 'accuse'].includes(s.stage)) { s.stage === 'evening' ? SFX.deal() : s.stage === 'ask' ? SOUND.whisper() : SFX.vote(); buzz(60); }
   }
   if (s.round && s.mine < 0 && !['truth', 'void'].includes(s.stage)) view('wait', `<div class="hero">${outside(s.c.loc)}</div><h2>A murder is on</h2><p>${names(s.round.who.filter(s.here).map((id) => esc(nameOf(id))))} are at ${PLACES[s.c.loc].name}. You’re in from the next case.</p>`, s.round.r);
@@ -420,7 +420,9 @@ function heardGhost(s) { // knocks and words can be heard on every phone
   if (key[3] !== k) { SOUND.knock(key[3]); buzz(key[3] === 1 ? 120 : [120, 180, 120]); } else if (key[2] !== w) SOUND.whisper();
 }
 
-const bar = (s, text) => `<div class="bar"><span>${text}</span>${s.end ? '<b id="clock" role="timer"></b>' : ''}</div>`;
+const PATH = ['Plan', 'Murder', 'Questions', 'Accuse'];
+const path = (s) => { const at = s.i ? s.i === 1 ? 1 : s.i < 10 ? 2 : 3 : 0; return `<ol class="path" aria-label="Part ${at + 1} of 4, ${PATH[at]}">${PATH.map((x, i) => `<li class="${i === at ? 'on' : i < at ? 'past' : ''}">${x}</li>`).join('')}</ol>`; };
+const bar = (s, text) => `${path(s)}<div class="bar"><span>${text}</span>${s.end ? '<b id="clock" role="timer"></b>' : ''}</div>`;
 const seats = () => players().map((p) => `<li>${guest(p.color, p.color % 3)}<div><b>${esc(p.name)}</b><small>${CAST[p.color]}</small></div>${p.id === me ? '<i>you</i>' : room.awake(p.id) ? '' : `<button class="out" data-do="out" data-v="${p.id}">Take out</button>`}</li>`).join('');
 const choice = (act, now, all, name) => `<div class="pick" role="group" aria-label="${name}" style="--n:${all.length}">${all.map(([v, text]) => `<button data-do="${act}" data-v="${v}" aria-pressed="${now === v}">${text}</button>`).join('')}</div>`;
 const placeCard = (i, act = 'places', more = '', cls = '') => i < 0
@@ -430,7 +432,7 @@ function lobby() {
   const n = players().length, left = LEAST - n, loc = room.get('loc') ?? -1;
   view('lobby', `${solo() ? '<h2>Dinner with pretend guests</h2>' : `<p class="lead">Your code</p><p class="big">${room.code}</p>${plain('share', 'Send invite link')}`}
     <ul class="seats">${seats()}${left > 0 ? `<li class="free"><b>Waiting for ${left} more</b></li>` : ''}</ul>
-    <h2>Where is dinner?</h2>${placeCard(loc)}<button class="link" data-do="places">See all ${PLACES.length} places</button>
+    ${showMe()}<h2>Where is dinner?</h2>${placeCard(loc)}<button class="link" data-do="places">See all ${PLACES.length} places</button>
     ${solo() ? `<h2>You play</h2>${choice('as', room.get('as') ?? 0, [[1, 'Guest'], [2, 'Killer'], [3, 'Victim'], [0, 'Any']], 'You play')}` : ''}
     <h2>Time to think</h2>${choice('clock', clock(), [[0, 'Quick'], [1, 'Normal'], [2, 'No clock']], 'Time to think')}
     ${button('start', left > 0 ? `Waiting for ${left} more` : 'Ring the dinner bell', left > 0 ? 'disabled' : '')}${solo() ? '' : '<p class="small">Anyone can start. 4 to 10 can play, and more is merrier.</p>'}`);
@@ -440,6 +442,7 @@ function lobby() {
 const secret = (top, big, note) => `<button class="card-secret" data-hold aria-label="Hold to read your secret"><span class="down"><b>Hold for your secret</b><small>Keep your screen to yourself</small></span><span class="up" aria-hidden="true"><small>${top}</small><b>${big}</b><small>${note}</small></span></button>`;
 const traitRow = (t, cls = '') => `<ul class="traits ${cls}">${t.map((v, i) => `<li>${traitArt(i, v)}<small>${TRAITS[i][1][v][1]}</small></li>`).join('')}</ul>`;
 const grid = (act, items, now, cls = '') => `<ul class="options ${cls}">${items.map(([v, art, text, more = '', note = '']) => `<li><button data-do="${act}" data-v="${v}" aria-pressed="${now === v}" ${more}>${art}<b>${text}</b>${note ? `<small>${note}</small>` : ''}</button></li>`).join('')}</ul>`;
+const todo = (text, why = '') => `<div class="todo"><b>${text}</b>${why ? `<span>${why}</span>` : ''}</div>`; // on every screen: what to do now, and what for
 const tip = (text) => solo() ? `<p class="tip">${text}</p>` : '';
 function queue(s, busy, who = s.round.who) { // who the others are waiting for
   const w = s.waiting.filter((id) => id !== me);
@@ -453,32 +456,33 @@ const dots = (at, n) => `<div class="dots-row" aria-hidden="true">${upTo(n).map(
 function evening(s) {
   const { c } = s, d = drafted(s), i = s.mine, mine = c.guests[i], killer = me === c.killer, place = PLACES[c.loc], done = !s.waiting.includes(me) || handed(s, killer ? 'plan' : 's');
   const head = bar(s, done ? place.name : 'The evening');
-  if (done) return view('evening', `${head}<div class="frame-art">${outside(c.loc)}</div><h2>Something is about to happen</h2><p>Look around while you wait. One of these will matter.</p>${gallery(c)}${queue(s, 'busy')}`, s.round.r + 'done');
+  if (done) return view('evening', `${head}<div class="frame-art">${outside(c.loc)}</div><h2>Something is about to happen</h2>${todo('Wait for the others.', 'The killer is planning. One of these rooms and one of these weapons will be used, so have a look.')}${gallery(c)}${queue(s, 'busy')}`, s.round.r + 'done');
   const key = s.round.r + d.at;
   if (d.at === 0) return view('evening', `${head}<div class="frame-art">${outside(c.loc)}</div><div><h2>${place.name}</h2><p>${place.text}.</p></div>
-    <div class="you">${guest(mine.c, mine.t[1])}<div><small>Tonight you are</small><h2>${CAST[mine.c]}</h2><p>${ROLE[mine.c]}.</p></div></div><p class="small">Everybody can see what you wear and carry:</p>${traitRow(mine.t)}
+    <div class="you">${guest(mine.c, mine.t[1])}<div><small>Tonight you are</small><h2>${CAST[mine.c]}</h2><p>${ROLE[mine.c]}.</p></div></div>${todo('Hold the black card to see if you’re the killer.', 'Don’t let anyone see it. Then tap Go on.')}
     ${killer ? secret('Nobody may know', 'You are the killer', 'Plan a murder, then act innocent') : secret('You did nothing wrong', 'You are innocent', 'One of the others is a killer')}
-    ${button('go', 'Go on', 'data-v="1"')}`, key);
+    ${button('go', 'Go on', 'data-v="1"')}<h3>What you wear tonight</h3>${traitRow(mine.t)}<p class="small">Everybody can look this up. The killer gets caught by things like these.</p>`, key);
   const nav = (next) => `<div class="two">${plain('go', 'Back', 'data-v="-1"')}${next}</div>`, steps = killer ? PLAN.length : 2;
   if (!killer) {
     const k = d.at - 1, whoId = s.round.who[c.about(i)[k]], opts = c.rumors(i, k).map((n) => SCANDALS[n]), now = d.t[k], own = now && !opts.includes(now);
-    if (view('evening', `${head}${dots(k, 2)}<h2>Spread a scandal about ${esc(nameOf(whoId))}</h2><p class="small">Everyone will read it. Nobody will know it came from you.</p>
+    if (view('evening', `${head}${dots(k, 2)}<h2>Spread a scandal about ${esc(nameOf(whoId))}</h2>${todo('Pick a rumor or write one.', 'It’s only for fun. It keeps everybody tapping, so nobody can tell who is planning the murder.')}
       <ul class="lines">${opts.map((t, n) => `<li><button data-do="rumor" data-v="${n}" aria-pressed="${now === t}">${esc(t.replaceAll('{}', nameOf(whoId)))}</button></li>`).join('')}</ul>
       <label class="field"><span>Or write your own</span><input id="own" maxlength="${SCANDAL}" autocomplete="off" enterkeyhint="done" placeholder="${esc(nameOf(whoId))} once…" value="${own ? esc(now) : ''}"></label>
-      ${nav(k ? button('gossip', 'Done') : button('go', 'Next', 'data-v="1"'))}`, key)) $('own').oninput = () => { drafted(s).t[k] = $('own').value; keepDraft(); document.querySelectorAll('[data-do=rumor]').forEach((x) => x.setAttribute('aria-pressed', 'false')); view.last = null; };
+      ${nav(k ? button('gossip', 'Done') : button('go', 'Next', 'data-v="1"'))}`, key)) $('own').oninput = () => { drafted(s).t[k] = $('own').value; keepDraft(); document.querySelectorAll('[data-do=rumor]').forEach((x) => x.setAttribute('aria-pressed', 'false')); };
     return;
   }
   const k = d.at - 1, part = PLAN[k], p = d.plan, others = upTo(s.round.who.length).filter((x) => x !== i && s.here(s.round.who[x])), face = (x) => guest(c.guests[x].c, c.guests[x].t[1]), nm = (x) => esc(nameOf(s.round.who[x]));
+  const guessed = 'The others will have to work this out later.';
   const body = {
-    v: () => `<h2>Who won’t make it to dessert?</h2>${grid('set', others.map((x) => [x, face(x), nm(x)]), p.v, 'people')}`,
-    room: () => `<h2>Where do you do it?</h2>${grid('set', upTo(6).map((x) => [x, picture(c, 0, x), option(c, 0, x)]), p.room, 'wide')}`,
-    weapon: () => `<h2>With what?</h2>${grid('set', upTo(6).map((x) => [x, picture(c, 1, x), option(c, 1, x)]), p.weapon)}`,
-    moment: () => `<h2>At what moment?</h2><ul class="lines">${MOMENTS.map((m, x) => `<li><button data-do="set" data-v="${x}" aria-pressed="${p.moment === x}"><b>${m[1]}</b></button></li>`).join('')}</ul>`,
-    why: () => `<h2>Why?</h2><p class="small">It’s the last thing you show your victim.</p>${grid('set', upTo(6).map((x) => [x, picture(c, 3, x), option(c, 3, x)]), p.why)}`,
-    hide: () => `<h2>Where does the weapon go?</h2>${grid('set', upTo(6).map((x) => [x, picture(c, 2, x), option(c, 2, x)]), p.hide)}`,
-    frame: () => p.frame >= 0 && p.frame !== p.v && p.picked ? `<h2>Plant which clue on ${nm(p.frame)}?</h2><p class="small">You’ll leave this instead of your own.</p>${grid('lie', upTo(4).map((x) => { const same = c.guests[p.frame].t[x] === mine.t[x]; return [x, traitArt(x, c.guests[p.frame].t[x]), TRAITS[x][1][c.guests[p.frame].t[x]][1], same ? 'disabled' : '', same ? 'Same as yours' : `Yours: ${low(TRAITS[x][1][mine.t[x]][1])}`]; }), p.trait, 'half')}<button class="link" data-do="set" data-v="-1">Frame somebody else</button>`
-      : `<h2>Who takes the blame?</h2><p class="small">You’ll leave four clues. One of them can point to somebody else.</p>${grid('blame', others.filter((x) => x !== p.v).map((x) => [x, face(x), nm(x)]), p.frame, 'people')}${plain('honest', 'Nobody. Leave my real clues')}`,
-    say: () => `<h2>Any last words for ${p.v >= 0 ? nm(p.v) : 'them'}?</h2><label class="field"><span>What you whisper. You can leave it empty</span><input id="own" maxlength="${SAY}" autocomplete="off" enterkeyhint="done" placeholder="Dessert is cancelled." value="${esc(p.say || '')}"></label>
+    v: () => `<h2>Who won’t make it to dessert?</h2>${todo('You’re the killer. Pick your victim.', 'They’ll see the murder, but only your shadow. After that they help the others find you.')}${grid('set', others.map((x) => [x, face(x), nm(x)]), p.v, 'people')}`,
+    room: () => `<h2>Where do you do it?</h2>${todo('Pick a room.', guessed)}${grid('set', upTo(6).map((x) => [x, picture(c, 0, x), option(c, 0, x)]), p.room, 'wide')}`,
+    weapon: () => `<h2>With what?</h2>${todo('Pick a weapon.', guessed)}${grid('set', upTo(6).map((x) => [x, picture(c, 1, x), option(c, 1, x)]), p.weapon)}`,
+    moment: () => `<h2>At what moment?</h2>${todo('Pick how it starts.', 'Only for show. It changes what the victim sees.')}<ul class="lines">${MOMENTS.map((m, x) => `<li><button data-do="set" data-v="${x}" aria-pressed="${p.moment === x}"><b>${m[1]}</b></button></li>`).join('')}</ul>`,
+    why: () => `<h2>Why?</h2>${todo('Pick your reason.', guessed)}${grid('set', upTo(6).map((x) => [x, picture(c, 3, x), option(c, 3, x)]), p.why)}`,
+    hide: () => `<h2>Where does the weapon go?</h2>${todo('Pick a hiding place.', guessed)}${grid('set', upTo(6).map((x) => [x, picture(c, 2, x), option(c, 2, x)]), p.hide)}`,
+    frame: () => p.frame >= 0 && p.frame !== p.v && p.picked ? `<h2>Plant which clue on ${nm(p.frame)}?</h2>${todo('Pick one thing of theirs to leave behind.', 'The others will see it in place of yours.')}${grid('lie', upTo(4).map((x) => { const same = c.guests[p.frame].t[x] === mine.t[x]; return [x, traitArt(x, c.guests[p.frame].t[x]), TRAITS[x][1][c.guests[p.frame].t[x]][1], same ? 'disabled' : '', same ? 'Same as yours' : `Yours: ${low(TRAITS[x][1][mine.t[x]][1])}`]; }), p.trait, 'half')}<button class="link" data-do="set" data-v="-1">Frame somebody else</button>`
+      : `<h2>Who takes the blame?</h2>${todo('Pick someone to frame.', 'The others can find out your shoes, sleeve, pocket and hand. One of the four can be somebody else’s, so that they look guilty.')}${grid('blame', others.filter((x) => x !== p.v).map((x) => [x, face(x), nm(x)]), p.frame, 'people')}${plain('honest', 'Nobody. Leave my real clues')}`,
+    say: () => `<h2>Any last words for ${p.v >= 0 ? nm(p.v) : 'them'}?</h2>${todo('Check your plan, then tap Do it.', 'From then on, act as if you know nothing.')}<label class="field"><span>What you whisper. You can leave it empty</span><input id="own" maxlength="${SAY}" autocomplete="off" enterkeyhint="done" placeholder="Dessert is cancelled." value="${esc(p.say || '')}"></label>
       <div class="letter"><p>${CAST[mine.c]} waits. ${MOMENTS[p.moment ?? 0][1]}, <b>${at(option(c, 0, p.room ?? 0))}</b>, <b>${p.v >= 0 ? nm(p.v) : 'somebody'}</b> meets ${an(option(c, 1, p.weapon ?? 0)).replace(low(option(c, 1, p.weapon ?? 0)), `<b>${low(option(c, 1, p.weapon ?? 0))}</b>`)}. It ends up <b>${low(option(c, 2, p.hide ?? 0))}</b>. ${p.trait >= 0 ? `And <b>${nm(p.frame)}</b> looks guilty.` : 'Nobody is framed.'}</p></div>`
   }[part]();
   const ok = part === 'say' || (part === 'frame' ? p.frame === -1 ? p.picked === false : p.trait >= 0 && p.frame !== p.v : p[part] >= 0);
@@ -491,14 +495,14 @@ const LIGHTS = 33000; // when the lights come back
 const SPOT = [[24, 30], [70, 24], [30, 70], [74, 66], [50, 46], [16, 52]];
 function dark(s) {
   const { c } = s, d = drafted(s), key = s.round.r, now = room.now();
-  if (s.dead) { view('dark', '<div class="film" id="film"></div><p class="small">Only you can see this. Remember where, with what, why, and where the weapon went. Don’t make a sound.</p>', key); return play($('film'), key, murderFilm(c), s.at, () => room.now()); }
+  if (s.dead) { view('dark', `<div class="film" id="film"></div>${todo('You’re the victim. Watch, and don’t say a word.', 'Remember the room, the weapon, the reason and the hiding place. You’ll give hints about them.')}`, key); return play($('film'), key, murderFilm(c), s.at, () => room.now()); }
   if (now >= s.at + LIGHTS) {
     const v = c.guests[c.plan.v];
-    if (view('dark', `<div class="body">${guest(v.c, v.t[1])}<h2>${esc(nameOf(c.victim))} is dead</h2><p>${CAST[v.c]} was found ${clockTime[MOMENTS[c.plan.moment][0]] ? `dead at ${low(clockTime[MOMENTS[c.plan.moment][0]])}` : ''}. Somebody moved the body, so nobody knows where it happened.</p></div>${findList(s)}`, key + 'body')) SOUND.sting();
+    if (view('dark', `<div class="body">${guest(v.c, v.t[1])}<h2>${esc(nameOf(c.victim))} is dead</h2><p>${CAST[v.c]} was found ${clockTime[MOMENTS[c.plan.moment][0]] ? `dead at ${low(clockTime[MOMENTS[c.plan.moment][0]])}` : ''}. Somebody moved the body, so nobody knows where it happened.</p></div>${todo('Remember what you can rule out:', `Next come four questions about the murder. ${esc(nameOf(c.victim))} saw it all and will give you hints.`)}${findList(s)}`, key + 'body')) SOUND.sting();
     return;
   }
   const [r0, w0, h0] = c.finds(me), roll = dice(c.r + 'torch' + me), spot = mix(SPOT, roll);
-  if (view('dark', `<h2>The lights are out</h2><p class="torch-say" role="status">Move your light. Two things are in here.</p><div class="torch" id="torch" role="img" aria-label="A dark room. Drag to move your flashlight">${roomArt(c.loc, r0)}${[[1, w0], [2, h0]].map(([q, x], n) => `<div class="find" data-n="${n}" style="left:${spot[n][0]}%;top:${spot[n][1]}%">${picture(c, q, x)}</div>`).join('')}<div class="night"></div></div><p class="lead" id="found"></p>`, key + 'torch')) {
+  if (view('dark', `<h2>The lights are out</h2>${todo(`${matchMedia('(pointer:fine)').matches ? 'Move the mouse' : 'Drag your finger'} to shine your flashlight. Find 2 things.`, 'Somebody is being killed right now. Each thing you find is one the killer did <b>not</b> use, so you can rule it out.')}<div class="torch" id="torch" role="img" aria-label="A dark room. Drag to move your flashlight">${roomArt(c.loc, r0)}${[[1, w0], [2, h0]].map(([q, x], n) => `<div class="find" data-n="${n}" style="left:${spot[n][0]}%;top:${spot[n][1]}%">${picture(c, q, x)}</div>`).join('')}<div class="night"></div></div><p class="lead" id="found" role="status"></p>`, key + 'torch')) {
     torch(s, [[1, w0], [2, h0]]); if (now - s.at < 2500) SOUND.thunder();
     for (const [at, fn] of [[9, 'creak'], [14, 'heart'], [20, 'heart'], [28.500, 'strike']]) if (s.at + at * 1000 > now) setTimeout(() => room && stand().stage === 'dark' && SOUND[fn](), s.at + at * 1000 - now);
   }
@@ -507,17 +511,18 @@ const found = (c, q, x) => q === 1 ? `The ${low(option(c, 1, x)).replace(/^a /, 
 function torch(s, items) {
   const box = $('torch'), night = box.querySelector('.night'), d = drafted(s), over = [0, 0];
   let at = [50, 92], last = 0, busy = false;
-  const tell = () => { const n = d.found.length; $('found').innerHTML = n ? d.found.map((k) => found(s.c, items[k][0], items[k][1])).join('<br>') : ''; box.querySelectorAll('.find').forEach((x, k) => x.classList.toggle('got', d.found.includes(k))); if (n === 2) document.querySelector('.torch-say').textContent = 'That’s everything. Wait for the lights.'; };
+  const tell = () => { const n = d.found.length; $('found').innerHTML = `${n} of 2 found${n === 2 ? '. Wait for the lights' : ''}` + d.found.map((k) => `<br><small>${found(s.c, items[k][0], items[k][1])}</small>`).join(''); box.querySelectorAll('.find').forEach((x, k) => x.classList.toggle('got', d.found.includes(k))); $('found').dataset.n = n; };
   const go = (x) => {
-    const r1 = box.getBoundingClientRect(); at = [(x.clientX - r1.left) / r1.width * 100, (x.clientY - r1.top) / r1.height * 100];
+    const r1 = box.getBoundingClientRect(); const edge = (v) => Math.min(100, Math.max(0, v));
+    at = [edge((x.clientX - r1.left) / r1.width * 100), edge((x.clientY - (x.pointerType === 'touch' ? 46 : 0) - r1.top) / r1.height * 100)]; // above the finger, which would hide it
     if (!busy) { busy = true; requestAnimationFrame(look2); }
   };
   const look2 = (t) => {
     busy = false; if (!box.isConnected) return;
     night.style.setProperty('--x', at[0] + '%'); night.style.setProperty('--y', at[1] + '%');
-    box.querySelectorAll('.find').forEach((el, k) => { const dx = (parseFloat(el.style.left) - at[0]) * box.clientWidth / 100, dy = (parseFloat(el.style.top) - at[1]) * box.clientHeight / 100; over[k] = Math.hypot(dx, dy) < 44 ? over[k] || t : 0; if (over[k] && !d.found.includes(k)) { d.found.push(k); keepDraft(); SFX.join(); buzz(40); tell(); } });
+    box.querySelectorAll('.find').forEach((el, k) => { const dx = (parseFloat(el.style.left) - at[0]) * box.clientWidth / 100, dy = (parseFloat(el.style.top) - at[1]) * box.clientHeight / 100; over[k] = Math.hypot(dx, dy) < 58 ? over[k] || t : 0; if (over[k] && !d.found.includes(k)) { d.found.push(k); keepDraft(); SFX.join(); buzz(40); tell(); } });
   };
-  for (const type of ['pointerdown', 'pointermove']) box.addEventListener(type, go);
+  box.addEventListener('pointerdown', (x) => { try { box.setPointerCapture(x.pointerId); } catch {} go(x); }); box.addEventListener('pointermove', go);
   box.tabIndex = 0; box.onkeydown = (x) => { const m = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[x.key]; if (m) { x.preventDefault(); at = [Math.min(100, Math.max(0, at[0] + m[0])), Math.min(100, Math.max(0, at[1] + m[1]))]; requestAnimationFrame(look2); } };
   night.style.setProperty('--x', '50%'); night.style.setProperty('--y', '92%'); tell();
 }
@@ -535,14 +540,14 @@ function ask(s) {
   if (s.dead) {
     const mine = s.ghost.w[q], k = s.ghost.k[q];
     return view('ask', `${head}<div class="answer-is">${q === 0 ? `<span class="mini-room">${picture(c, 0, truth(c, 0))}</span>` : picture(c, q, truth(c, q))}<div><small>${QS[q][0]}</small><h2>${option(c, q, truth(c, q))}</h2></div></div>
-      <p><b>You’re dead, so you can’t speak.</b> Give them two words, one at a time.</p>
+      ${todo('Tap two words that hint at this answer.', 'You’re dead, so you can’t speak. You want the others to get it right.')}
       <ul class="tray">${tray(c, q).map((w) => `<li><button data-do="word" data-v="${w}" aria-pressed="${mine.includes(w)}" ${mine.length > 1 && !mine.includes(w) ? 'disabled' : ''}>${WORDS[w]}</button></li>`).join('')}</ul>
       <p>They may ask you one yes or no question out loud. ${k ? `You knocked ${k === 1 ? 'once: yes' : 'twice: no'}.` : ''}</p>
       <div class="two">${button('knock', 'Knock once: yes', `data-v="1" ${k ? 'disabled' : ''}`)}${button('knock', 'Knock twice: no', `data-v="2" ${k ? 'disabled' : ''}`)}</div>${queue(s, 'thinking', c.living)}`, s.round.r + s.i);
   }
   const sent = s.answers[me][q] !== undefined ? s.answers[me][q] : handed(s, 'a' + q) ? d.a[q] ?? -1 : null, finds = myFinds(s), clean1 = finds.filter((x) => x[0] === q).map((x) => x[1]);
   if (sent !== null) return view('ask', `${head}<h2>${QS[q][0]}</h2>${beyond(s, q)}<p class="lead">${sent >= 0 ? `You said: ${low(option(c, q, sent))}` : 'You didn’t answer'}</p>${queue(s, 'thinking', c.living)}${plain('file', 'Case file')}`, s.round.r + s.i + 'sent');
-  view('ask', `${head}<h2>${QS[q][0]}</h2>${beyond(s, q)}${solo() ? q === 0 ? tip('With real friends you’d all talk now, and ask the victim one yes or no question out loud.') : '' : `<p class="small">Talk it over out loud. ${s.ghost.k[q] ? 'You’ve had your yes or no question.' : `You may ask ${esc(nameOf(c.victim))} one yes or no question.`}</p>`}
+  view('ask', `${head}<h2>${QS[q][0]}</h2>${todo('Talk it over, pick one and lock it in.', `If you’re right, you see a clue about the killer. ${esc(nameOf(c.victim))} knows the answer and hints with two words. ${s.ghost.k[q] ? '' : 'You can also ask one yes or no question out loud.'}`)}${beyond(s, q)}${solo() ? q === 0 ? tip('With real friends you’d all talk now, and ask the victim one yes or no question out loud.') : '' : ''}
     ${grid('pick', upTo(6).map((x) => [x, picture(c, q, x), option(c, q, x), '', clean1.includes(x) ? q === 0 ? 'You were there' : 'You checked' : '']), d.a[q], (q === 0 ? 'wide' : '') + ' ' + clean1.map((x) => 'no' + x).join(' '))}
     ${solo() && q < 3 ? bubbles(c.living.filter((id) => id !== me).map((id) => { const x = c.finds(id)[q]; return [id, q === 0 ? `I was ${at(option(c, 0, x))}. Not there.` : q === 1 ? `I saw the ${low(option(c, 1, x)).replace(/^a /, '')}. Not that.` : `I looked ${low(option(c, 2, x))}. Nothing.`]; }), c) : ''}
     ${button('lock', d.a[q] >= 0 ? `Say it was: ${low(option(c, q, d.a[q]))}` : 'Talk it over, then pick one', d.a[q] >= 0 ? '' : 'disabled')}${plain('file', 'Case file')}${killerNote(s, q)}`, s.round.r + s.i);
@@ -561,7 +566,7 @@ function flash(s) {
   const top = bar(s, `${QS[q][2]}: ${low(option(c, q, ans))}`);
   const others = ok.filter((id) => id !== me).map((id) => esc(nameOf(id)));
   const middle = saw ? '<div class="film" id="film"></div>' : `<div class="missed"><div class="static"></div><h2>${s.dead ? 'Only the living see this' : 'You see nothing'}</h2></div>`;
-  const text = saw ? `<p class="lead">${others.length ? `${names(['You', ...others])} saw this.` : 'Only you saw this.'} ${others.length ? 'Do your stories match?' : 'Will they believe you?'}</p>` : `<p class="lead">${ok.length ? `${names(list)} had it right and saw something about the killer. ${s.dead ? 'Listen closely.' : 'Ask them. One of them may be lying.'}` : 'Nobody had it right, so this clue is lost.'}</p>`;
+  const text = saw ? `<p class="lead">${others.length ? `${names(['You', ...others])} saw this.` : 'Only you saw this.'} </p>${todo('Tell the others what you saw.', `The killer has this, unless it’s the one clue that was planted. ${others.length ? 'If somebody saw something else, one of you is lying.' : 'Nobody else saw it, so they have to trust you.'}`)}` : `<p class="lead">${ok.length ? `${names(list)} had it right and saw a clue about the killer.` : 'Nobody had it right, so this clue is lost.'}</p>${ok.length ? todo(s.dead ? 'Listen to what they say they saw.' : 'Ask them what they saw.', 'The killer may be one of them, and lie about it.') : todo('Move on to the next question.')}`;
   const spoken = solo() && ok.some((id) => id !== me) ? bubbles(claims(s, q).map(([id, v]) => [id, `I saw ${q && !(q === 3 && v === 2) ? 'a ' : ''}${clue(q, v).replace(/ (was|were)$/, '')}.`]), c) : '';
   const tell = solo() && saw ? `<h3>What do you tell them?</h3>${choice('told', d.told[q] ?? -1, TRAITS[q][1].map((t, v) => [v, t[1]]), 'What you tell them')}` : '';
   view('flash', `${top}${middle}${text}${spoken}${tell}${open(s) ? ballot(s, last ? 'Gather everyone' : 'Next question') : ''}${s.dead ? '' : plain('file', 'Case file') + killerNote(s, q)}`, key);
@@ -588,7 +593,7 @@ function caseFile(s) {
 function accuse(s) {
   const d = drafted(s), sent = s.votes[me] ?? (handed(s, 'v') ? d.v : null), head = bar(s, 'Nobody leaves this room');
   if (sent) return view('accuse', `${head}<h2>You accused ${esc(nameOf(sent))}</h2>${queue(s, 'deciding')}${plain('file', 'Case file')}`, s.round.r + 'sent');
-  view('accuse', `${head}<h2>Who is the killer?</h2>${s.dead ? '<p><b>You still can’t speak,</b> but you get a vote. You heard them all. Who was lying?</p>' : '<p>Say what you saw. Then tap the clues you believe and pick the killer.</p>'}${notes(s)}${suspects(s, 'suspect')}
+  view('accuse', `${head}<h2>Who is the killer?</h2>${todo('Tap the clues you believe, then the guest they fit best.', `The killer matches all four clues, or three if one was planted. ${s.dead ? 'You still can’t speak, but your vote counts.' : 'The most votes decide. In a tie the killer gets away.'}`)}${notes(s)}${suspects(s, 'suspect')}
     ${button('point', d.v ? `Accuse ${esc(nameOf(d.v))}` : 'Tap a suspect', d.v ? '' : 'disabled')}${plain('file', 'Case file')}${s.dead ? '' : killerNote(s)}`, s.round.r);
 }
 
@@ -615,7 +620,26 @@ function called(s) { view('wait', `<div class="hero">${outside(s.c.loc)}</div><h
 let before = null;
 function sheet(kind, html) { before ??= document.activeElement; const x = $('over'); x.dataset.kind = kind; x.innerHTML = `<div class="sheet">${html}</div>`; x.hidden = false; x.scrollTop = 0; x.focus(); }
 function close() { $('over').hidden = true; $('over').innerHTML = ''; before?.focus?.({ preventScroll: true }); before = null; }
-const help = () => sheet('help', `<h2>How to play</h2>
+/* The tutorial: one picture and two sentences at a time. It can be skipped, and opened again from anywhere */
+const WHO = [[0, 0], [4, 1], [6, 2], [8, 0]]; // character and sleeve
+const TOUR = [
+  ['One of you is the killer', 'You’re all guests at a dinner. The game secretly makes one of you the killer. <b>Guests win by finding the killer. The killer wins by not getting picked.</b>', () => `<div class="lineup">${guest(4, 1)}${guest(0, 0)}<svg viewBox="-60 -154 120 156" aria-hidden="true">${cloak()}</svg>${guest(6, 2)}${guest(8, 0)}</div>`],
+  ['Everyone wears four things', 'Shoes, a sleeve, something in a pocket and something on a hand. Everybody can look them up. <b>That’s how the killer gets caught.</b>', () => `<div class="lineup one">${guest(4, 2)}</div>${traitRow([1, 2, 1, 0])}`],
+  ['The killer plans a murder', 'On their own phone, the killer picks who dies, in which room, with what, why, and where the weapon is hidden. The others make up gossip meanwhile, so nobody can tell who’s planning.', () => `<div class="trio">${thing(WEAPON_ART, 'candlestick')}${roomArt(0, 0)}${thing(HIDE_ART, 'piano')}</div>`],
+  ['One player dies and sees it all', 'The victim watches the murder, but the killer is only a shadow. Everyone else searches a dark room with a flashlight and finds things that were <b>not</b> used.', () => `<div class="scene-pic">${roomArt(0, 3)}<svg viewBox="-60 -154 120 156" aria-hidden="true">${cloak()}</svg></div>`],
+  ['Answer four questions', 'Which room? What weapon? Where is it now? Why? Talk about it out loud. The victim knows, but can’t speak. They give <b>two words</b>, and knock once for yes or twice for no.', () => '<div class="beyond"><small>Waffles, from beyond</small><div class="words"><span>Books</span><span>Quiet</span></div><p>It could be the library</p></div>'],
+  ['A right answer shows you a clue', 'You see one thing the killer wears, such as boots. Only those who were right see it, so tell the others. <b>Careful: the killer may lie, and may have planted one false clue to frame somebody.</b>', () => `<div class="trio">${traitArt(0, 1)}${traitArt(1, 2)}${traitArt(2, 1)}</div>`],
+  ['Pick the killer', 'After four questions, compare the clues with what everyone wears. Here they fit Goose best. Then everybody votes, and the hood comes off.', () => `<div class="match">${[[4, [1, 2, 1, 0], 'Goose', '3 of 3'], [0, [0, 0, 1, 2], 'Sydney', '1 of 3']].map(([x, t, name, n]) => `<div class="sus">${guest(x, t[1])}<span><b>${name}</b></span><em>${n}</em><span class="has">${t.map((v, q) => `<i class="${q < 3 && v === [1, 2, 1][q] ? 'hit' : ''}">${traitArt(q, v)}</i>`).join('')}</span></div>`).join('')}</div>`]
+];
+let tourAt = 0;
+function tour(at = 0) {
+  tourAt = Math.min(TOUR.length - 1, Math.max(0, at));
+  const [head, text, art] = TOUR[tourAt], last = tourAt === TOUR.length - 1, free = !room;
+  sheet('tour', `<div class="tour-top"><span>${tourAt + 1} of ${TOUR.length}</span>${last ? '' : '<button class="link" data-do="close">Skip</button>'}</div><div class="tour-art">${art()}</div><h2>${head}</h2><p>${text}</p>
+    ${last ? (free ? button('practice', 'Play a practice round alone') : '') + button('close', free ? 'Close' : 'Got it', '', free ? 'plain' : '') : tourAt ? '' : button('tour', 'Next', 'data-v="1"')}${last ? plain('tour', 'Back', `data-v="${tourAt - 1}"`) : tourAt ? `<div class="two">${plain('tour', 'Back', `data-v="${tourAt - 1}"`)}${button('tour', 'Next', `data-v="${tourAt + 1}"`)}</div>` : ''}`);
+}
+const showMe = (label = 'How does this work?') => plain('tour', label, 'data-v="0"');
+const help = () => sheet('help', `<h2>How to play</h2>${button('tour', 'Show me step by step', 'data-v="0"')}
   <h3>The goal</h3><p>One of you is secretly the killer. Find out who before the night is over. The killer wants somebody else to take the blame.</p>
   <h3>The evening</h3><p>The killer picks a victim, a room, a weapon, a moment, a motive and a hiding place, and can plant one false clue on somebody. The others spread scandals meanwhile, so nobody knows who is plotting.</p>
   <h3>The murder</h3><p>The victim watches the whole thing, but the killer is only a shadow. Everybody else is in the dark with a flashlight. Move it to find two things that rule something out.</p>
@@ -635,6 +659,7 @@ const DO = {
   solo: () => { if (!clean($('name').value)) $('name').value = 'You'; if (named()) enter('SOLO', { make: true }); },
   enter: (v) => named() && enter(v),
   back: () => { const old = read(sessionStorage, KEY) || read(localStorage, KEY), state = {}; for (const [k, x] of Object.entries(old.state || {})) if (Array.isArray(x) && valid(k, x[0])) state[k] = x; enter(old.code, { id: old.id, ahead: old.ahead, state }); },
+  tour: (v) => tour(+v), practice: () => { close(); if (!clean($('name').value)) $('name').value = 'You'; if (named()) { enter('SOLO', { make: true }); room.put({ as: 1, clock: 2 }); startGame(); } },
   home: () => home(), leave, close, places, none: () => {}, sit: () => { removed = false; sit(); draw(); },
   out: (id) => { if (person(id) && !room.awake(id)) room.soon('out' + id, () => { if (!person(id).gone && !room.awake(id)) room.put({ ['p:' + id]: { ...person(id), gone: true } }); if (!$('over').hidden) menu(); }); },
   share: async (_, x) => {
@@ -665,6 +690,7 @@ const DO = {
   vote: () => vote(), next: (v) => { edit((d) => { d.next = +v; }); vote(+v); }
 };
 addEventListener('click', (x) => {
+  if (x.target.closest('#main [data-do]') && document.activeElement?.id === 'own') document.activeElement.blur(); // phones keep a text box selected after a tap elsewhere
   const el = x.target.closest?.('[data-do]');
   if (!el || el.disabled || (el.type === 'submit' && el.form)) return;
   SFX.tap(); DO[el.dataset.do](el.dataset.v, el);

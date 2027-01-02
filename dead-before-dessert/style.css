@@ -122,3 +122,12 @@ h1{font-size:clamp(44px,13vw,70px);color:var(--go)}h2{font-size:27px}h3{font-siz
 @media(min-width:800px){.home{max-width:560px}.seats{grid-template-columns:1fr 1fr}.all-places{grid-template-columns:1fr 1fr}.nexts{grid-template-columns:repeat(3,1fr)}.nexts .small-place{height:172px}.sheet{max-width:640px}.crowd li{width:10%;min-width:76px}.options.people{grid-template-columns:repeat(4,1fr)}.options.wide{grid-template-columns:repeat(3,1fr)}.lobby .place{height:220px}.screen{aspect-ratio:4/3;max-height:62vh}.film.tall .screen{aspect-ratio:4/3}.shot{container-type:size}}
 @media(max-height:480px) and (min-width:600px){main{max-width:760px}.screen,.film.tall .screen{aspect-ratio:2/1;max-height:66vh}.torch{aspect-ratio:2/1}.caption{min-height:0}}
 @media(prefers-reduced-motion:reduce){.red{opacity:1;background:#5a0612}.out{opacity:.9}.bolt,.grain{display:none}.shoe.lft{left:30%}.shoe.rgt{display:none}.shadow.pass{opacity:.5}}
+
+/* what to do now, where the case stands, and the tutorial */
+.todo{background:var(--paper);color:var(--on-paper);border-radius:12px;padding:10px 14px;line-height:1.25;display:grid;gap:3px}.todo>b{font-size:18.500px;font-weight:800}.todo span{font-size:16px}
+.path{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;font-size:14px;font-weight:700}.path li{border-top:5px solid #96384b;padding-top:3px}.path .past{border-color:#b98a3a}.path .on{border-color:var(--go);color:var(--go)}body[data-stage=dark] .path li{border-color:#4a1a28}
+#found{min-height:1.300em}#found small{font-size:16px;font-weight:500}
+#over[data-kind=tour] p{text-align:center;font-size:18px}.tour-top{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:700}
+.tour-art .traits small{text-align:center}#newhere{display:none}.tour-art{min-height:170px;display:grid;align-content:center;gap:8px}.lineup{display:flex;justify-content:center;align-items:flex-end;background:linear-gradient(#a8434f,#7d2436);border-radius:12px;padding-top:12px;overflow:hidden}.lineup svg{width:20%;flex:none}.lineup.one{background:none}.lineup.one svg{width:92px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;background:var(--paper);border-radius:12px;padding:14px}.trio svg{width:100%;max-height:110px;border-radius:8px}
+.scene-pic{position:relative;height:190px;border-radius:12px;overflow:hidden}.scene-pic svg{position:absolute;inset:0;width:100%;height:100%}.scene-pic svg:last-child{top:12%;height:90%}.match{display:grid;gap:8px}
