@@ -73,3 +73,4 @@ main.pick,main.result{gap:10px}main.pick h2,main.result h2{margin-top:-4px}
 .result .ranks li:not(.no){display:block;padding:0}.ranks button{display:grid;grid-template-columns:24px 58px 1fr auto;align-items:center;gap:10px;width:100%;min-height:66px;padding:4px 14px 4px 8px;border:0;background:none;text-align:left}.ranks button[aria-pressed=true]{background:#d9d9d9}.tip{font-size:16px;margin-bottom:-4px}
 .still .wipe{animation:none!important}.result .easel{scroll-margin-top:12px}
 .album small,.check small{display:block;font-weight:500;font-size:14px;line-height:1.2}
+.opts [data-v="4"][data-do=from]{grid-column:1/-1;min-height:56px;font-size:19px;border-bottom:0}.opts [data-v="4"]+button{border-left:2.500px solid var(--ink)}
