@@ -7,9 +7,10 @@
 class Quiet extends Crowd {
   static GAP = 260;
   sent() { super.sent(); this.spoke = Date.now(); }
+  busy() { super.busy(); return this.lately.length >= 2; }
   polite(name, wait, fn) {
     if (this.timers?.[name]) return;
-    this.later(name, wait, () => Date.now() - (this.spoke || 0) < 260 ? this.polite(name, 200 + Math.random() * 1300, fn) : fn(), false);
+    this.later(name, wait, () => Date.now() - (this.spoke || 0) < 350 ? this.polite(name, 200 + Math.random() * 1700, fn) : fn(), false);
   }
   slot(n, i) {
     if (this.alone || n < 2) return 0;
@@ -23,6 +24,6 @@ class Quiet extends Crowd {
   ping() {
     const blank = !Object.keys(this.state).length;
     this.next = Date.now() + (blank ? 3500 : 4000 + Math.random() * 16000);
-    this.polite('hello', blank ? 40 + Math.random() * 900 : Math.random() * 1500, () => this.say('ping'));
+    this.polite('hello', blank ? 40 + Math.random() * 1300 : Math.random() * 1500, () => this.say('ping'));
   }
 }

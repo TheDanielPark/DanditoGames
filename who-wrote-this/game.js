@@ -4,10 +4,12 @@
      open         true once the room exists
      of           how many questions in a game, once somebody picked it
      clock        0 quick, 1 normal, 2 no clock, once somebody picked it
-     keep         the questions this room already had, while everybody is in the lobby
+     keep         { used, seed, then }   while everybody is in the lobby: the questions this room already had, what the next round's
+                  id is made from, and the question it starts with
      p:<id>       a player { name, at (order of joining), c (tool), gone }
-     round        { r, n, of, clock, who, q, on, by, scores, used, at, end }
-                  q: number of the question, or its words. on: who it's about. scores: [fooled, right, hearts] before this round
+     round        { r, n, of, clock, who, q, on, by, scores, used, then, at, end }
+                  q: number of the question, or its words. on: who it's about. scores: [fooled, right, hearts] before this round.
+                  then: the first question of the next game, known ahead so that everybody who taps Start starts the same one
      a:<id>       { r, t }          an answer
      list         { r, ids, at, end }     whose answers are in, shuffled. This ends the writing
      g:<id>       { r, g, f }       guesses: for each answer in the list a place in the list, or -1. f: the favorite
@@ -16,7 +18,7 @@
    Who the answers and guesses belong to is in everyone's phone from the start, just never on the screen before its time. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, LEAST = 3, MOST = 10, KEEP = 6 * 3600e3, KEY = 'who-wrote-this';
+const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, LEAST = 3, MOST = 10, KEEP = 6 * 3600e3, KEY = 'who-wrote-this-2'; // a new number whenever old and new pages can't play together
 const GHOST = '0000000000000000', SMALL = 5; // in rooms up to this size the ghost writer slips in an answer too
 const LONE = !window.ONLINE?.url; // a private copy can't link phones
 const LONG = 90;      // letters in an answer
@@ -42,14 +44,14 @@ function valid(key, v) {
   if (key === 'open') return v === true;
   if (key === 'of') return [3, 5, 8].includes(v);
   if (key === 'clock') return int(v, 0, 2);
-  if (key === 'keep') return bitsOk(v);
   if (key === 'round' && v === null) return true; // back in the lobby
   if (!v || typeof v !== 'object') return false;
   if (/^p:[0-9a-f]{16}$/.test(key)) return typeof v.name === 'string' && v.name !== '' && v.name === clean(v.name) && int(v.at, 0, 1e6) && int(v.c, 0, MOST - 1);
   const ids = (a, n) => Array.isArray(a) && a.length <= n && a.every((i) => ID.test(i)) && new Set(a).size === a.length;
+  if (key === 'keep') return bitsOk(v.used) && ID.test(v.seed) && int(v.then, 0, QUESTIONS.length - 1);
   if (!ID.test(v.r)) return false;
   if (key === 'round') return [3, 5, 8].includes(v.of) && int(v.n, 1, v.of) && int(v.clock, 0, 2) && ids(v.who, MOST) && v.who.length >= LEAST && (v.on === null || ID.test(v.on)) && (v.by === null || ID.test(v.by))
-    && (int(v.q, 0, QUESTIONS.length - 1) || (typeof v.q === 'string' && v.q !== '' && v.q === tidy(v.q))) && bitsOk(v.used) && when(v.at) && when(v.end)
+    && (int(v.q, 0, QUESTIONS.length - 1) || (typeof v.q === 'string' && v.q !== '' && v.q === tidy(v.q))) && bitsOk(v.used) && int(v.then, 0, QUESTIONS.length - 1) && when(v.at) && when(v.end)
     && !!v.scores && typeof v.scores === 'object' && Object.keys(v.scores).length <= 60 && Object.entries(v.scores).every(([i, a]) => ID.test(i) && Array.isArray(a) && a.length === 3 && a.every((n) => int(n, 0, 1e4)));
   if (key === 'list') return ids(v.ids, MOST + 1) && when(v.at) && when(v.end);
   if (key === 'show') return ids(v.in, MOST) && int(v.i, 0, MOST + 1) && when(v.at);
@@ -129,18 +131,30 @@ function fresh(used, n) { // [question, who it's about], not used here yet, and 
   return shuffle([...from]).slice(0, n).map((q) => [q, QUESTIONS[q][0].includes('{}') ? any(players()).id : null]);
 }
 
+const firstEver = () => { const all = QUESTIONS.map((_, i) => i), mine = seen(), from = all.filter((i) => !(mine & bit(i))); return any(from.length ? from : all); };
 const rounds = (n) => room.get('of') ?? (n > 6 ? 3 : 5), clock = () => room.get('clock') ?? 1;
 const time = (ms) => ms ? Math.round(room.now()) + ms : 0;
 function deal(round, [q, on]) {
   return { round: { ...round, r: newId(), who: players().map((p) => p.id), q, on, used: mark(round.used, q), at: time(1), end: time([45e3, 90e3, 0][round.clock]) } };
 }
+/* Several people often tap Start at the same moment. Each of their phones works out the very same round, id and question
+   included, so whichever one counts in the end, nothing changes on the screen and nobody loses what they're typing */
+const made = (from) => { // an id that comes out the same on every phone
+  let h = 5381, id = '';
+  for (let i = 0; i < 2; i++) { for (const c of from + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; id += h.toString(16).padStart(8, '0'); }
+  return id;
+};
+const resting = () => { const round = room.get('round'); return round ? { used: round.used, seed: round.r, then: round.then } : room.get('keep'); };
 function startGame() {
-  const n = players().length, used = room.get('round')?.used ?? room.get('keep') ?? '0';
-  if (n >= LEAST) room.put(deal({ n: 1, of: rounds(n), clock: clock(), by: null, scores: {}, used }, fresh(used, 1)[0]));
+  const who = players().map((p) => p.id), { used, seed, then: q } = resting();
+  if (who.length < LEAST) return;
+  const r = made(seed), on = QUESTIONS[q][0].includes('{}') ? [...who].sort()[parseInt(r.slice(0, 6), 16) % who.length] : null, had = mark(used, q);
+  const { round } = deal({ n: 1, of: rounds(who.length), clock: clock(), by: null, scores: {}, used, then: fresh(had, 1)[0][0] }, [q, on]);
+  room.put({ round: { ...round, r } });
 }
 function nextRound(pick, by) {
   const s = stand();
-  if (s.stage === 'score' && players().length >= LEAST) room.put(deal({ n: s.flop ? s.round.n : s.round.n + 1, of: s.round.of, clock: s.round.clock, by, scores: s.scores, used: s.round.used }, pick));
+  if (s.stage === 'score' && players().length >= LEAST) room.put(deal({ n: s.flop ? s.round.n : s.round.n + 1, of: s.round.of, clock: s.round.clock, by, scores: s.scores, used: s.round.used, then: s.round.then }, pick));
 }
 
 /* ---------- answers and guesses ---------- */
@@ -245,6 +259,7 @@ function enter(code, { state = {}, id, ahead = null, make } = {}) {
   me = id || newId(); removed = beaten = false; saved = ''; opened = Date.now(); view.last = null; was = ''; out = null;
   draft = read(sessionStorage, KEY + '-draft') || draft;
   if (make) { state = { open: [true, 1, me], ['p:' + me]: [{ name: clean(read(localStorage, 'party-name')) || 'Guest', at: 0, c: random(MOST) }, 2, me] }; ahead = 0; }
+  if (make) state.keep = [{ used: '0', seed: newId(), then: code === 'SOLO' ? +any(Object.keys(DEMO)) : firstEver() }, 20, me];
   if (make && code === 'SOLO') ['Eevee', 'Sydney', 'Goose', 'Waffles', 'Big Tony'].forEach((name, i) => { state['p:' + newId()] = [{ name, at: i + 1, c: (state['p:' + me][0].c + 1 + i * 2 + (i > 3)) % MOST }, 3 + i, me]; });
   if (!LONE) history.replaceState(null, '', code === 'SOLO' ? location.pathname : '#' + code);
   room = new Quiet({ game: KEY, code, id: me, state, ahead, valid, onchange: changed });
@@ -260,7 +275,7 @@ function changed(from) {
       const mine = person(me);
       if (mine?.gone && !beaten) removed = true; // the others took this phone out while it was asleep
       else if (mine && !mine.gone) { beaten = true; return room.put({ ['p:' + me]: { ...mine, gone: true } }); } // two came for the last place, and the other was first
-      else if (room.joined && room.synced && players().length < MOST) room.polite('sit', Math.random() * 900, () => { if (!seated() && !removed) sit(); });
+      else if (room.joined && room.synced && players().length < MOST) room.polite('sit', Math.random() * 1300, () => { if (!seated() && !removed) sit(); });
     }
     const now = room.mark();
     if (now !== saved) {
@@ -430,7 +445,7 @@ function table(s) {
   return `<ol class="ranks">${o.map((id) => { const g = s.gain[id] ?? [0, 0, 0], why = [g[0] && `fooled ${g[0]}`, g[1] && `got ${g[1]} right`, g[2] && many(g[2], 'heart')].filter(Boolean);
     return `<li class="${id === me ? 'me' : ''}"><span>${1 + o.filter((x) => total(s.scores[x]) > total(s.scores[id])).length}</span>${face(id)}<div><b>${You(id)}</b><small>${s.flop ? '' : why.length ? why.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Nothing this time'}</small></div><em>${total(s.scores[id])}${total(g) ? `<small>+${total(g)}</small>` : ''}</em></li>`; }).join('')}</ol>`;
 }
-const cards = (s) => { if (cards.r !== s.round.r) { cards.r = s.round.r; cards.all = fresh(s.round.used, 3); } return cards.all; };
+const cards = (s) => { if (cards.r !== s.round.r) { cards.r = s.round.r; cards.all = fresh(mark(s.round.used, s.round.then), 3); } return cards.all; };
 const mayPick = (s = stand()) => { if (s.stage !== 'score') return false; const b = best(s); if (arrived.r !== s.round.r) arrived = { r: s.round.r, at: Date.now() }; return solo() || b === me || !s.here(b) || !room.awake(b) || Date.now() - arrived.at > PICKER; };
 let arrived = {};
 function scoring(s) {
@@ -471,7 +486,7 @@ const ownSheet = () => {
 /* ---------- taps ---------- */
 function choose(pick) { // the winner's phone is the only one that answers, so it goes at once. When the others step in, one of them is enough
   const s = stand(), r = s.round?.r, go = () => { const now = stand(); if (now.round?.r === r && now.stage === 'score') nextRound(pick, me); };
-  if (mayPick(s)) best(s) === me || solo() ? go() : room.soon('next', go, 100);
+  if (mayPick(s)) best(s) === me || solo() ? go() : room.later('next', room.slot(MOST, Math.max(0, players().findIndex((p) => p.id === me))), go, false);
 }
 const setting = (key) => (v) => room.soon(key, () => { if (stand().stage === 'lobby' && room.get(key) !== +v) room.put({ [key]: +v }); });
 const guessNow = (fn) => { const s = stand(); if (s.stage === 'guess' && !s.guesses[me] && !handed(s, 'g')) { fn(drafted(s), others(s), s); keepDraft(); draw(); } };
@@ -490,7 +505,7 @@ const DO = {
   of: setting('of'), clock: setting('clock'),
   start: () => room.soon('start', () => stand().stage === 'lobby' && startGame(), 100),
   again: () => { const r = stand().round?.r; room.soon('start', () => { const s = stand(); if (s.stage === 'over' && s.round.r === r) startGame(); }, 100); },
-  lobby: () => room.soon('start', () => { const s = stand(); if (s.stage === 'over' || s.stage === 'score') room.put({ round: null, keep: s.round.used }); }, 100),
+  lobby: () => room.soon('start', () => { const s = stand(); if (s.stage === 'over' || s.stage === 'score') room.put({ round: null, keep: resting() }); }, 100),
   guess: (v) => guessNow((d, all, s) => {
     const k = all[d.at], n = +v;
     for (const a of all) if (d.g[a] === n) d.g[a] = -1; // a name is on one answer only
