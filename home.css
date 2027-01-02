@@ -240,9 +240,13 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 @font-face{font-family:Tailor;src:url(common-thread/title.woff2)}
 .common-thread{--c:#ffb454;--d:#16203c;--s:.9}.common-thread .name{font-family:Tailor,Fredoka,serif;font-weight:400}
 .common-thread .tag{transform-origin:186px 180px;animation:tag 5s ease-in-out infinite}@keyframes tag{0%,70%,100%{transform:none}78%{transform:rotate(-7deg)}86%{transform:rotate(6deg)}94%{transform:rotate(-3deg)}}
+@font-face{font-family:Matchbox;src:url(short-fuse/title.woff2)}
+.short-fuse{--c:#f7e8c6;--d:#12575c;--s:.84}.short-fuse .name{font-family:Matchbox,Fredoka,sans-serif;font-weight:400}
+.fizz{transform-box:fill-box;transform-origin:center;animation:fizz .6s steps(4) infinite}@keyframes fizz{50%{transform:scale(.7) rotate(35deg)}}
+.short-fuse .tick{transform-origin:130px 140px;animation:tock 1.2s ease-in-out infinite}@keyframes tock{0%,20%,50%,70%,100%{transform:none}10%{transform:scale(1.04) rotate(2deg)}60%{transform:scale(1.04) rotate(-2deg)}}
 .dozer{animation:doze 5s infinite ease-in-out}@keyframes doze{0%,100%{transform:translateX(-14px)}50%{transform:translateX(8px)}}
 
-/* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, four, then seven */
+/* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, four, then eight */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}
   .sign{width:auto;padding:30px 70px 22px}header{margin-block:auto}
@@ -253,10 +257,10 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 @media(min-width:1060px){
   ul{--n:6;--gap:clamp(12px,1.3vw,24px);max-width:1240px}
   .name{font-size:calc(var(--s)*clamp(17px,1.68vw,27px))}
-  #together ul{--n:7;max-width:1300px}#together .name{font-size:calc(var(--s)*clamp(16px,1.400vw,22px))}
+  #together ul{--n:4;max-width:960px}
 }
 @media(min-width:1360px){
-  ul{--n:8;max-width:1640px}
+  ul,#together ul{--n:8;max-width:1640px}#together .name{font-size:calc(var(--s)*clamp(20px,1.460vw,25px))}
   .name{font-size:calc(var(--s)*clamp(20px,1.460vw,25px))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.c2{display:none}.call{opacity:1}.colt{display:none}.n0{opacity:1}.o1,.roll,.arrow.a2{display:none}.slash{opacity:1}.fly{transform:translateX(-13cqw)}.ball{transform:translateY(36cqw)}.w3{opacity:1}.beam{transform:rotate(50deg)}.beam img{transform:rotate(-50deg)}.crack{clip-path:none}.screen .knife{opacity:1;transform:rotate(var(--r))}}
