@@ -156,9 +156,9 @@ document.addEventListener('visibilitychange', stayOn);
 function view(name, html) { // only what changed is drawn again, and never while the secret card is held
   const main = $('main');
   if (view.last === html) return;
-  const same = view.name === name, at = document.activeElement?.closest?.('#main [data-do]');
+  const same = view.now === name, at = document.activeElement?.closest?.('#main [data-do]');
   const focus = at && `[data-do="${at.dataset.do}"]` + (at.dataset.v ? `[data-v="${at.dataset.v}"]` : '');
-  view.last = html; view.name = name;
+  view.last = html; view.now = name;
   main.innerHTML = html; main.className = name;
   if (!same) { scrollTo(0, 0); main.classList.add('in'); }
   if (same && focus) main.querySelector(focus)?.focus({ preventScroll: true });
