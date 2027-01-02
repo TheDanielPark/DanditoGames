@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Order Up</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="One kitchen, 2 to 6 cooks, each on their own phone. The orders on your phone are for stations on someone else’s, so start shouting.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=91aae6dc">
+</head>
+<body>
+<header>
+  <button id="code" aria-label="The room: cooks, code and invite link" hidden>Room <b></b></button>
+  <div id="hud" hidden><b id="day"></b><span id="bar"><i></i></span><span id="hearts"></span></div>
+  <nav>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div id="line" role="status" hidden>Reconnecting</div>
+<main id="main"></main>
+<section id="game" hidden>
+  <div id="rail" aria-label="Your orders"></div>
+  <div id="work">
+    <div id="tabs"></div>
+    <div id="stage"><canvas id="view" aria-label="Your station"></canvas><div id="alarm" role="status" hidden></div><div id="trouble" hidden></div><div id="say" role="status"></div></div>
+    <div id="act"><p id="word"></p><button id="bin" hidden>Bin it</button><button id="done" hidden>Done</button></div>
+  </div>
+  <div id="pass"><div id="counter" aria-label="The counter"></div><div id="mates"></div></div>
+  <div id="dark" hidden></div>
+</section>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="../party/online.js?v=221603a8"></script>
+<script src="link.js?v=0cf01fed"></script>
+<script src="sound.js?v=17b2a823"></script>
+<script src="rules.js?v=ccdd50e8"></script>
+<script src="art.js?v=6c1b792c"></script>
+<script src="stations.js?v=b9b3e386"></script>
+<script src="game.js?v=28a30330"></script>
+<script src="../party/all.js?v=1a3d7803"></script>
+</body>
+</html>
