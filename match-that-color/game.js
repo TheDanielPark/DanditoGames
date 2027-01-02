@@ -95,7 +95,7 @@ function stand() {
   const here = (id) => !!person(id) && !person(id).gone;
   const pic = now('pic'), show = pic && now('show'), colors = {}, s = { round, pic, show, colors, here };
   if (!pic) return { ...s, stage: 'load', at: round.at };
-  Object.assign(s, pic.photo ? { name: pic.photo.name || 'This picture', hex: pic.photo.hex, line: 'From ' + nameOf(round.src), photo: pic.photo } : { name: PICS[pic.q][0], hex: PICS[pic.q][2].slice(1), line: PICS[pic.q][3], q: pic.q, star: pic.q >= DRAWINGS });
+  Object.assign(s, pic.photo ? { name: pic.photo.name.replace(/(^|\s)\p{Ll}/gu, (c) => c.toUpperCase()) || 'This picture', hex: pic.photo.hex, line: pic.photo.shared ? '' : 'From ' + nameOf(round.src), photo: pic.photo } : { name: PICS[pic.q][0], hex: PICS[pic.q][2].slice(1), line: PICS[pic.q][3], q: pic.q, star: pic.q >= DRAWINGS });
   for (const id of round.who) { const g = now('g:' + id); if (g) colors[id] = g.c; else if (isBot(id)) colors[id] = guessed(round.r, nameOf(id), s.hex); }
   if (!show) { s.waiting = round.who.filter((id) => !colors[id] && here(id)); return { ...s, stage: 'pick', end: pic.end, at: pic.at, due: !s.waiting.length || (!!pic.end && room.timed && room.now() > pic.end + GRACE) }; }
   s.gain = {}; s.scores = { ...round.scores };
@@ -117,7 +117,8 @@ const time = (ms) => ms ? Math.round(room.now()) + ms : 0;
 const rounds = () => room.get('of') ?? 5, clock = () => room.get('clock') ?? 1, live = () => room.get('live') ?? 0, from = () => room.get('from') ?? (pool() ? 1 : 0);
 
 function deal({ used, took, ...round }) {
-  const have = players().filter((p) => room.awake(p.id)).flatMap((p) => Array(Math.max(0, own(p.id) - (took[p.id] || 0))).fill(p.id)); // everybody's pictures have the same chance
+  const ours = () => players().filter((p) => room.awake(p.id)).flatMap((p) => Array(Math.max(0, own(p.id) - (took[p.id] || 0))).fill(p.id)); // everybody's pictures have the same chance
+  let have = ours(); if (!have.length && round.from === 1 && round.n === 1) { took = {}; have = ours(); } // all were played in earlier games: from the top
   const src = have.length && (round.from === 1 || (round.from === 2 && random(2))) ? any(have) : drawing(used, round.from), r = newId(), yours = typeof src === 'string';
   const next = { round: { ...round, r, src, who: players().map((p) => p.id), at: time(1), used: yours ? used : (BigInt('0x' + used) | bit(src)).toString(16), took: yours ? { ...took, [src]: (took[src] || 0) + 1 } : took } };
   return yours ? next : { ...next, pic: look(r, round.clock, { q: src }) };
@@ -125,14 +126,15 @@ function deal({ used, took, ...round }) {
 const look = (r, clock, what) => ({ r, at: time(1), end: time(TIMES[clock]), ...what });
 function startGame() {
   const old = room.get('round');
-  if (players().length >= least()) { sent.clear(); room.put(deal({ n: 1, of: rounds(), clock: clock(), live: live(), from: from(), scores: {}, used: old?.used ?? room.get('keep') ?? '0', took: old?.took ?? {} })); }
+  if (players().length >= least()) { room.put(deal({ n: 1, of: rounds(), clock: clock(), live: live(), from: from(), scores: {}, used: old?.used ?? room.get('keep') ?? '0', took: old?.took ?? {} })); }
 }
-const sent = new Set(); // this phone's own pictures that were up already
+const sent = new Set(); // ids of players' pictures that were up in any room this phone was in. Friends can hold the same ones
 function bring(s) { // it's this phone's turn to show one of its own
+  if (ALBUM.all.every((p) => sent.has(p.id))) sent.clear();
   const left = ALBUM.all.filter((p) => !sent.has(p.id)), p = any(left.length ? left : ALBUM.all);
   if (!p) return;
-  sent.add(p.id); const { id, keep, cloud, ...photo } = p;
-  room.put({ pic: look(s.round.r, s.round.clock, { photo }) });
+  sent.add(p.id); const { keep, cloud, ...photo } = p;
+  room.put({ pic: look(s.round.r, s.round.clock, { photo: cloud ? { ...photo, shared: true } : photo }) });
 }
 
 /* ---------- handing in ---------- */
@@ -358,7 +360,7 @@ function draw() {
   if (now !== was) {
     const news = was !== ''; was = now;
     if (!$('over').hidden && !['help', 'room'].includes($('over').dataset.kind)) close();
-    if (s.stage === 'pick') { if (s.q !== undefined) note(s.q); tint(mixed(drafted(s))); if (news) { SFX.deal(); buzz(60); } }
+    if (s.stage === 'pick') { if (s.q !== undefined) note(s.q); else if (/^[0-9a-f]{16}$/.test(s.photo?.id)) sent.add(s.photo.id); tint(mixed(drafted(s))); if (news) { SFX.deal(); buzz(60); } }
     if (s.stage === 'show' && news && !s.known) drum();
     if (s.stage === 'over' && news && (alone() || winners(s).includes(me))) cheer();
   }
@@ -419,7 +421,7 @@ function showing(s) {
   const real = s.photo ? 'real' : s.hex, who = peek.r === key && s.colors[peek.id] && s.show.in.includes(peek.id) ? peek.id : me, theirs = s.colors[who], whose = who === me ? 'Your color' : `${esc(nameOf(who))}’s color`, now = key + who;
   if (view('result known', `${bar(s)}${head(s)}<div class="easel"><div class="under">${shot(s, theirs || '')}</div><div class="wipe">${shot(s, real)}</div></div>
     <div class="pair"><div class="chip" style="--c:#${theirs || 'dedede'}"><b>${theirs ? whose : 'No color from you'}</b>${theirs ? `<small>#${theirs.toUpperCase()}</small>` : ''}</div><div class="chip" style="--c:#${s.hex}"><b>The real one</b><small>#${s.hex.toUpperCase()}</small></div></div>
-    <p class="score" role="status">${theirs ? `<b>${pct(s.gain[who])}%</b> ${verdict(s.gain[who])}` : 'Nothing handed in'}</p>${s.star ? find(s) : `<p class="small">${esc(s.line)}</p>`}
+    <p class="score" role="status">${theirs ? `<b>${pct(s.gain[who])}%</b> ${verdict(s.gain[who])}` : 'Nothing handed in'}</p>${s.star ? find(s) : s.line ? `<p class="small">${esc(s.line)}</p>` : ''}
     ${alone() ? '' : `<p class="lead tip">Tap a score to see that color</p><ol class="ranks">${order.map((id) => `<li class="${id === me ? 'me' : ''}"><button data-do="peek" data-v="${id}" aria-pressed="${id === who}"><span>${1 + order.filter((x) => s.gain[x] > s.gain[id]).length}</span><div class="mini">${shot(s, s.colors[id], 120)}</div><b>${You(id)}${tag(id)}</b><em>${pct(s.gain[id])}%</em></button></li>`).join('')}${none.map((id) => `<li class="no"><span></span><div class="mini">${shot(s, '', 120)}</div><b>${You(id)}</b><em>0%</em></li>`).join('')}</ol>`}
     ${ballot(s, s.last ? alone() ? 'See how you did' : 'Who won?' : 'Next picture')}`, key + 'known')) {
     if (showing.seen === now) document.querySelector('.easel').classList.add('still'); // drawn again for a vote: no second wipe
@@ -454,7 +456,7 @@ const help = () => sheet('help', `<h2>How to play</h2>
   <h3>Handing in</h3><p>Once you hand it in, it’s final. If time runs out, the color you have is handed in for you.</p>
   <h3>Points</h3><p>100% is the exact same color. It’s measured the way eyes see it, so being a little too dark costs less than being the wrong color. The best average over all the pictures wins.</p>
   <h3>Characters</h3><p>You see the name, which part to match, and an ordinary thing that fills with the color. Colors change a little from show to show, so the usual one counts. Afterwards a link finds real pictures of them.</p>
-  <h3>Your own pictures</h3><p>Load any picture from your phone and tap the color to take out. It only goes to the people in your room while it’s being played, and it’s gone when you close the page, unless you tick the box to keep it.</p>
+  <h3>Your own pictures</h3><p>Load any picture from your phone and tap the color to take out. It only goes to the people in your room while it’s being played, and it’s gone when you close the page, unless you tick the box to keep it.</p>${ALBUM.all.some((p) => p.cloud) ? '<h3>Shared pictures</h3><p>Under “Which ones”, pick “Ours” with other people, or “Mine” when you play alone. Nobody in the room needs to have added any.</p>' : ''}
   <h3>Bots</h3><p>Pick how many before you start. They mix from memory too, so they’re sometimes close and sometimes way off. Teal and Mauve have the best eyes, Puce the worst. A bot leaves if a person needs its place.</p>
   <h3>Moving on</h3><p>The next picture comes up once more than half of you tap Next.</p>
   <h3>Tips</h3><p>The parts that are still there help. Compare your color with them: is it darker than the outline, brighter than the background? Most people remember colors stronger than they are.</p>${button('close', 'Got it')}`);
@@ -464,12 +466,13 @@ const menu = () => sheet('room', `${solo() ? '<h2>Menu</h2>' : `<h2>Room ${room.
 let editing = null, line = [];
 function album(msg = '') {
   editing = null;
-  sheet('album', `<h2>Your own pictures</h2><p>${ALBUM.all.length ? 'Tap one to change it.' : 'Add pictures of any character you like, then tap the color to take out.'}</p>
-    ${ALBUM.all.length ? `<ul class="album">${ALBUM.all.map((p, i) => `<li><button data-do="edit" data-v="${i}"><canvas class="art" data-fill="" data-wide="200"></canvas><b>${esc(p.name || 'No name')}</b><small>${p.cloud ? 'Saved' : p.keep ? 'On this device' : 'Just for now'}</small></button></li>`).join('')}</ul>` : ''}
+  const shared = CLOUD.mine ? 0 : ALBUM.all.filter((p) => p.cloud).length, yours = [...ALBUM.all.entries()].filter(([, p]) => CLOUD.mine || !p.cloud); // a friend isn't shown the shared ones, so they stay a surprise
+  sheet('album', `<h2>${shared ? 'Shared pictures' : 'Your own pictures'}</h2>${shared ? `<p><b>${many(shared, 'shared picture')}</b> ready to play. They come up when you start a game.</p>` : ''}<p>${shared && !yours.length ? 'You can add your own too.' : yours.length ? 'Tap one to change it.' : 'Add pictures of any character you like, then tap the color to take out.'}</p>
+    ${yours.length ? `<ul class="album">${yours.map(([i, p]) => `<li><button data-do="edit" data-v="${i}"><canvas class="art" data-fill="" data-wide="200"></canvas><b>${esc(p.name || 'No name')}</b><small>${p.cloud ? 'Saved' : p.keep ? 'On this device' : 'Just for now'}</small></button></li>`).join('')}</ul>` : ''}
     <p id="note" role="alert">${esc(msg)}</p><label class="b file">Add pictures<input type="file" id="file" accept="image/*" multiple></label>${plain('close', 'Done')}
-    <p class="small">${CLOUD.code ? 'Saved ones are in your collection, on every device where you open your link. Only you can open it.' : 'They stay in this browser.'} In a room, a picture goes to the other phones only while it’s being played.</p>`);
+    <p class="small">${CLOUD.mine ? 'Saved ones are in your collection, on every device where you open your link. Anyone with your friends link can play with them, but only you can change them.' : 'They stay in this browser.'} In a room, a picture goes to the other phones only while it’s being played.</p>`);
   $('file').onchange = (e) => add([...e.target.files]);
-  (async () => { for (const [i, c] of [...document.querySelectorAll('.album canvas')].entries()) { const p = ALBUM.all[i]; try { const x = await Photo.load(p); if (!c.isConnected) return; x.paint(c, ''); } catch {} } })();
+  (async () => { for (const [i, c] of [...document.querySelectorAll('.album canvas')].entries()) { const p = yours[i][1]; try { const x = await Photo.load(p); if (!c.isConnected) return; x.paint(c, ''); } catch {} } })();
 }
 async function add(files) {
   files = files.filter((f) => f.type.startsWith('image/') || !f.type).slice(0, 40); if (!files.length) return;
@@ -486,7 +489,7 @@ async function edit(p) {
     <label class="check"><input type="checkbox" id="near" ${p.near ? 'checked' : ''}><span>Only the patch I tap, not everywhere</span></label>
     <div class="answer"><span>The color to guess</span><i></i></div>
     <label class="field"><span>Who or what is it?</span><input id="who" maxlength="28" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}" placeholder="Name of the character"></label>
-    <label class="check"><input type="checkbox" id="keep" ${p.keep && (p.cloud || !CLOUD.code) ? 'checked' : ''}><span>${CLOUD.code ? 'Save to my collection' : 'Keep it on this device'}<small>Otherwise it’s gone when this page closes.</small></span></label>
+    <label class="check"><input type="checkbox" id="keep" ${p.keep && (p.cloud || !CLOUD.mine) ? 'checked' : ''}><span>${CLOUD.mine ? 'Save to my collection' : 'Keep it on this device'}<small>Otherwise it’s gone when this page closes.</small></span></label>
     <div class="two">${plain('undo', 'Undo tap')}${button('save', line.length ? `Use it, ${line.length} to go` : 'Use it')}</div>${plain('drop', old ? 'Delete picture' : 'Skip picture')}`);
   const c = document.querySelector('.tap');
   try { e.x = await Photo.load({ ...e.p, hex: '000000' }); } catch { return album('That picture couldn’t be opened.'); }
@@ -541,7 +544,7 @@ const DO = {
   save: async (_, b) => {
     const e = editing, p = { ...e.p, keep: $('keep').checked }; b.disabled = true;
     let bad = '';
-    if (CLOUD.code) try {
+    if (CLOUD.mine) try {
       if (p.keep) { b.textContent = 'Saving'; p.cloud = await CLOUD.save(p); } else if (p.cloud) { await CLOUD.drop(p.id); delete p.cloud; }
     } catch (err) { bad = /full/.test(err.message) ? 'Your collection is full. Delete some first.' : 'That didn’t reach your collection. Check the connection and try again.'; }
     if (editing !== e) return;
@@ -550,7 +553,7 @@ const DO = {
   },
   drop: async (_, b) => {
     const e = editing; b.disabled = true;
-    if (e.p.cloud && CLOUD.code) try { await CLOUD.drop(e.p.id); } catch { if (editing === e) { b.disabled = false; $('note').textContent = 'It couldn’t be deleted. Check the connection and try again.'; } return; }
+    if (e.p.cloud && CLOUD.mine) try { await CLOUD.drop(e.p.id); } catch { if (editing === e) { b.disabled = false; $('note').textContent = 'It couldn’t be deleted. Check the connection and try again.'; } return; }
     if (editing !== e) return;
     ALBUM.drop(e.p.id); changedAlbum(); nextEdit();
   }
@@ -579,13 +582,13 @@ $('code').onclick = () => room?.get('open') && seated() && menu();
   const mine = CLOUD.open();
   ALBUM.open().then(async () => {
     ALBUM.ready = true; changedAlbum();
-    if (mine) album(CLOUD.code ? 'Opening your collection' : '');
-    let note = mine ? 'Your collection is open on this device.' : '';
-    try { await CLOUD.sync(); if (mine && !CLOUD.code) note = 'That link doesn’t open a collection.'; } catch { note = 'Your collection couldn’t be reached. Try again later.'; }
+    if (mine) album(CLOUD.code ? 'Loading the pictures' : '');
+    let note = mine && CLOUD.mine ? 'Your collection is open on this device.' : '';
+    try { await CLOUD.sync(); if (mine && !CLOUD.code) note = 'That link doesn’t work anymore.'; } catch { note = 'The saved pictures couldn’t be reached. Try again later.'; }
     changedAlbum();
     if (!$('over').hidden && $('over').dataset.kind === 'album') album(note);
   });
   if (old && CODE.test(code) && old.code === code && Date.now() - old.at < KEEP) DO.back(); // a reload keeps the place
   else CODE.test(code) && !LONE ? invited(code) : home();
 }
-addEventListener('hashchange', () => { if (location.hash.startsWith('#mine-')) return location.reload(); const code = location.hash.slice(1).toUpperCase(); if (!room && CODE.test(code) && !LONE) invited(code); });
+addEventListener('hashchange', () => { if (/^#(mine|pics)-/.test(location.hash)) return location.reload(); const code = location.hash.slice(1).toUpperCase(); if (!room && CODE.test(code) && !LONE) invited(code); });

@@ -1,14 +1,17 @@
 /* The owner's collection: pictures kept in the database, so they're on every device the owner opens the private link on.
-   Only that link opens it: nobody else can list, see, add or delete anything there. Other people only ever get the one
-   picture that is being played in a room with the owner, straight from the owner's phone.
+   A second link, for the owner's friends, lets them play with the same pictures but not add, change or delete any: the
+   database checks that. Without a link nobody can list or see anything there.
    A picture is fetched once for each device and then kept in the album there. */
 const CLOUD = {
-  code: null, KEY: 'match-that-color-mine',
-  open() { // the private link is  ...#mine-<code>  and the code leaves the address at once
-    const m = /^#mine-([0-9a-f]{32})$/.exec(location.hash);
-    try { if (m) localStorage.setItem(this.KEY, m[1]); this.code = m ? m[1] : localStorage.getItem(this.KEY); } catch { this.code = m?.[1] ?? null; }
+  code: null, mine: false, /* the owner's link, not the friends' */ KEY: 'match-that-color-mine',
+  open() { // the links are  ...#mine-<code>  and  ...#pics-<code>  and the code leaves the address at once
+    const m = /^#(mine|pics)-([0-9a-f]{32})$/.exec(location.hash);
+    let had = null; try { had = localStorage.getItem(this.KEY); } catch {}
+    const owns = (k) => !!k && !k.startsWith('pics-'), key = !m || (m[1] === 'pics' && owns(had)) ? had : m[1] === 'pics' ? 'pics-' + m[2] : m[2]; // the owner trying the friends' link stays the owner
+    if (m) try { localStorage.setItem(this.KEY, key); } catch {}
+    this.mine = owns(key); this.code = key && key.replace('pics-', '');
     if (m) history.replaceState(null, '', location.pathname);
-    if (!window.ONLINE?.url) this.code = null;
+    if (!window.ONLINE?.url) { this.code = null; this.mine = false; }
     return !!m;
   },
   async call(name, body) {
@@ -22,7 +25,7 @@ const CLOUD = {
   async sync() { // brings this device's album up to date
     if (!this.code) return;
     const list = await this.call('match_list');
-    if (!list) { this.code = null; try { localStorage.removeItem(this.KEY); } catch {} return; } // not the right link
+    if (!list) { this.code = null; this.mine = false; try { localStorage.removeItem(this.KEY); } catch {} for (const p of ALBUM.all.filter((p) => p.cloud)) ALBUM.drop(p.id); return; } // not the right link
     const there = new Map(list);
     for (const p of ALBUM.all.filter((p) => p.cloud && !there.has(p.id))) ALBUM.drop(p.id);
     const want = list.filter(([id, stamp]) => ALBUM.all.find((p) => p.id === id)?.cloud !== stamp).map(([id]) => id);
