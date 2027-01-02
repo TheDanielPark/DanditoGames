@@ -1,0 +1,303 @@
+/* The puzzles that come with the game, all written for it. One puzzle is four lines, easiest group first:
+   the name of the group | its four words. Phones remember which ones they've had by position, so add new ones at the end. */
+const PUZZLES = `
+Kinds of bread|RYE, PITA, NAAN, BRIOCHE
+Hairstyles|BOB, BUN, MULLET, PIXIE
+Fishing gear|ROD, REEL, LURE, NET
+Hidden numbers|NETWORK, HEIGHTS, ATTENTION, PHONE
+
+In a pencil case|ERASER, RULER, STAPLER, MARKER
+Nobles and royals|QUEEN, PRINCE, DUCHESS, BARON
+Penguins|EMPEROR, KING, CHINSTRAP, ROCKHOPPER
+___ bee|BUMBLE, SPELLING, HONEY, KILLER
+
+Pasta|PENNE, RIGATONI, FUSILLI, ORZO
+Dances|TANGO, SALSA, WALTZ, FOXTROT
+Spoken on a pilot's radio|ALPHA, BRAVO, ECHO, HOTEL
+___board|SKATE, CARD, OVER, CHALK
+
+On the breakfast table|WAFFLE, OMELET, PANCAKE, GRANOLA
+Talk on and on|BABBLE, RAMBLE, PRATTLE, BLATHER
+Can't decide|WAVER, DITHER, HEDGE, SEESAW
+Garden ___|HOSE, GNOME, SNAKE, PARTY
+
+On the farm|GOAT, SHEEP, HORSE, PIG
+Scare into doing something|COW, BULLY, DAUNT, MENACE
+Basketball slang|DIME, BRICK, SWISH, DUNK
+Countries missing their first letter|PAIN, HAD, RAN, MAN
+
+Dog breeds|BOXER, POODLE, BEAGLE, PUG
+Using few words|BRIEF, CURT, TERSE, CONCISE
+Legal papers|WILL, DEED, LEASE, WRIT
+Rhymes with a number|TREE, HIVE, HEAVEN, WINE
+
+Kitchen tools|WHISK, LADLE, SPATULA, TONGS
+Move fast|BOLT, DART, ZOOM, TEAR
+Small amount in a recipe|PINCH, SMIDGEN, SPLASH, DASH
+Things with teeth|COMB, ZIPPER, SHARK, GEAR
+
+Planets|VENUS, EARTH, URANUS, NEPTUNE
+Candy bars|MARS, TWIX, SNICKERS, BOUNTY
+American car brands that are gone|SATURN, MERCURY, PONTIAC, OLDSMOBILE
+Hidden body parts|CHARMING, SLIPPER, SHIPMENT, WHEELBARROW
+
+Pizza toppings|PEPPERONI, MUSHROOM, OLIVE, ONION
+Shades of green|LIME, SAGE, FOREST, HUNTER
+Grow quickly|BALLOON, SNOWBALL, SURGE, BOOM
+Secret ___|AGENT, SANTA, GARDEN, RECIPE
+
+Up in the sky|CLOUD, KITE, BIRD, SUN
+On a carpenter's bench|PLANE, LEVEL, CHISEL, CLAMP
+Newspaper names|POST, GLOBE, HERALD, TRIBUNE
+Hidden drinks|INSTEAD, BEGINNER, CRUMB, BALES
+
+Card games|RUMMY, WAR, HEARTS, BRIDGE
+Break|SNAP, CRACK, FRACTURE, SHATTER
+Parts of a guitar|NECK, FRET, BODY, PICKUP
+___walk|CAT, MOON, SIDE, SPACE
+
+Fruit|MANGO, PEACH, KIWI, PAPAYA
+Tech companies|APPLE, ORACLE, ADOBE, INTEL
+Building materials|BRICK, STUCCO, TIMBER, SLATE
+Months with one letter changed|MATCH, JUNK, JURY, WAY
+
+Shoes|SANDAL, SLIPPER, MULE, MOCCASIN
+Spread on toast|BUTTER, HONEY, MARMALADE, AVOCADO
+Stop the flow|CLOG, PLUG, DAM, JAM
+Famous bears|YOGI, BALOO, FOZZIE, POOH
+
+Small pets|HAMSTER, GERBIL, GUINEA PIG, RABBIT
+Plugged into a computer|MOUSE, MONITOR, KEYBOARD, PRINTER
+Lizards|IGUANA, GECKO, SKINK, CHAMELEON
+___ rock|PUNK, HARD, GLAM, FOLK
+
+Jewelry|BRACELET, NECKLACE, BROOCH, ANKLET
+Call|RING, DIAL, BUZZ, PHONE
+At a boxing match|GLOVES, STOOL, ROPES, CORNER
+Starts with a metal|GOLDFISH, LEADER, TINDER, IRONY
+
+Citrus|LIME, GRAPEFRUIT, ORANGE, TANGERINE
+Total failure|LEMON, BUST, TURKEY, DUD
+Texas hold 'em|FLOP, RIVER, TURN, BLIND
+Rhymes with a color|BED, THINK, FELLOW, CLEAN
+
+In the bathroom|TOWEL, MIRROR, SHOWER, TOILET
+Go down in a hurry|SINK, PLUMMET, DROP, DIVE
+Places to get a drink|PUB, TAVERN, SALOON, LOUNGE
+Rain___|COAT, BOW, FOREST, CHECK
+
+Flowers|TULIP, DAISY, LILY, VIOLET
+Went up|ROSE, CLIMBED, SOARED, ASCENDED
+Mario Kart racers|PEACH, YOSHI, TOAD, WARIO
+Sound like body parts|KNOWS, TOW, HARE, AYE
+
+In the dairy aisle|CREAM, YOGURT, BUTTER, CHEESE
+Take advantage of|MILK, EXPLOIT, ABUSE, LEVERAGE
+Beat badly|TROUNCE, ROUT, THRASH, WHIP
+___fly|DRAGON, HORSE, HOUSE, FIRE
+
+In a wallet|LICENSE, RECEIPT, CREDIT CARD, GIFT CARD
+Country singers|CASH, PARTON, NELSON, CLINE
+Make up something new|COIN, CONCOCT, DEVISE, HATCH
+Ends with a relative|PARSON, TAUNT, SMOTHER, CARBUNCLE
+
+Camping gear|TENT, LANTERN, HAMMOCK, COOLER
+Jail|SLAMMER, CLINK, PEN, CAN
+Make food last|PICKLE, CURE, SMOKE, FREEZE
+___light|FLASH, HEAD, MOON, SPOT
+
+Sandwiches|REUBEN, BLT, SUB, PANINI
+On a golf course|TEE, CADDIE, GREEN, CLUB
+Boats|FERRY, TUG, BARGE, YACHT
+Sound like two letters|ENVY, DECAY, EASY, EMPTY
+
+Ball sports|TENNIS, SOCCER, RUGBY, SQUASH
+Volkswagens|GOLF, BEETLE, JETTA, PASSAT
+Flatten|CRUSH, MASH, PRESS, STOMP
+Say it twice|YO, TOM, CHOO, POM
+
+Joints|KNEE, ANKLE, WRIST, SHOULDER
+Pasta shapes|ELBOW, SHELL, BOW TIE, RIBBON
+Dressed for the prom|TUXEDO, CUMMERBUND, TOP HAT, CORSAGE
+Cold ___|CASE, FRONT, TURKEY, SWEAT
+
+Trees|OAK, ELM, MAPLE, BIRCH
+Left over after a fire|ASH, EMBERS, SOOT, CINDERS
+Stephen King books|IT, MISERY, CARRIE, CUJO
+Tooth ___|FAIRY, PASTE, PICK, BRUSH
+
+Colors|RED, YELLOW, BROWN, PURPLE
+Feeling sad|BLUE, DOWN, GLUM, MOPEY
+New to the job|GREEN, RAW, NAIVE, UNTESTED
+Charlie ___|CHAPLIN, HORSE, BUCKET, SHEEN
+
+On the road|BUS, TRUCK, VAN, TAXI
+Parts of a shoe|TONGUE, SOLE, HEEL, BUCKLE
+Fish|PERCH, BASS, PIKE, SKATE
+Mother ___|GOOSE, NATURE, BOARD, SHIP
+
+Bears|POLAR, GRIZZLY, PANDA, KODIAK
+Cry|BAWL, WEEP, SOB, WAIL
+Chemical bonds|IONIC, COVALENT, HYDROGEN, METALLIC
+Sound like animals|KNEW, DEAR, HOARSE, LINKS
+
+Desserts|PIE, CAKE, PUDDING, BROWNIE
+Sour|TART, ACIDIC, TANGY, VINEGARY
+Something easy|BREEZE, CINCH, PICNIC, CAKEWALK
+Hidden bugs|PLEASANT, BEETROOT, STICKER, MAMMOTH
+
+Board games|RISK, SORRY, CHESS, MONOPOLY
+Bit of help|CLUE, TIP, POINTER, INKLING
+Dogs bred for hunting|SETTER, RETRIEVER, SPANIEL, HOUND
+___berry|GOOSE, CRAN, ELDER, HUCKLE
+
+Seafood|SQUID, SHRIMP, LOBSTER, OCTOPUS
+Bad-tempered person|CRAB, GROUCH, CRANK, SOURPUSS
+Parts of a bike|SPOKE, PEDAL, SADDLE, HANDLEBAR
+___ game|HUNGER, BOARD, BLAME, WAITING
+
+Furniture|TABLE, SOFA, DRESSER, OTTOMAN
+Be in charge of|CHAIR, HEAD, RUN, DIRECT
+Old empires|ROMAN, MONGOL, PERSIAN, AZTEC
+Typed with only the top row of letters|TYPEWRITER, PROPERTY, REPERTOIRE, POTTERY
+
+Birds|ROBIN, CRANE, EAGLE, FALCON
+Boast|CROW, BRAG, GLOAT, SHOW OFF
+Machines on a building site|BULLDOZER, LOADER, EXCAVATOR, BACKHOE
+Sidekicks|WATSON, TONTO, SANCHO, CHEWBACCA
+
+Winter clothes|MITTENS, PARKA, BEANIE, EARMUFFS
+Eat fast|SCARF, WOLF, GOBBLE, DEVOUR
+Animal noises|HISS, CROAK, BRAY, CHIRP
+Starts with something you ride in|CARPET, VANISH, BUSINESS, CABBAGE
+
+Kinds of music|JAZZ, COUNTRY, BLUES, REGGAE
+Move back and forth|ROCK, SWAY, WOBBLE, SWING
+At the playground|SLIDE, JUNGLE GYM, SANDBOX, MONKEY BARS
+Scrambled fruit|CHEAP, LUMP, REAP, MILE
+
+Metals|GOLD, SILVER, COPPER, TIN
+Do the laundry|IRON, WASH, FOLD, HANG
+Poker moves|RAISE, CALL, CHECK, BET
+___man|SPIDER, GINGERBREAD, SAND, BOGEY
+
+Cheeses|GOUDA, BRIE, SWISS, FETA
+Nuts|CASHEW, PISTACHIO, PECAN, WALNUT
+Slang for money|DOUGH, BREAD, CHEDDAR, BACON
+Starts with money|CASHMERE, CENTAUR, POUND CAKE, FRANCHISE
+
+Hats|BERET, FEDORA, BOWLER, BEANIE
+They hold something to drink|PITCHER, JUG, CARAFE, FLASK
+On a baseball field|CATCHER, SHORTSTOP, FIRST BASE, RIGHT FIELD
+Starts with something worn on the head|CAPSIZE, HATCHET, HOODWINK, WIGGLE
+
+Vegetables|CARROT, CELERY, LEEK, BEET
+Dracula's things|BAT, CAPE, FANGS, COFFIN
+Along the coast|COVE, BAY, DUNE, CLIFF
+Regulars at Cheers|NORM, SAM, WOODY, DIANE
+
+Shapes|CIRCLE, TRIANGLE, OVAL, HEXAGON
+Someone uncool|SQUARE, DORK, NERD, DWEEB
+Hit them to make music|CYMBAL, BONGO, GONG, MARIMBA
+___ office|BOX, POST, HOME, HEAD
+
+From the spice rack|PEPPER, GARLIC, PAPRIKA, CUMIN
+Chess pieces|KNIGHT, BISHOP, ROOK, PAWN
+Army ranks|SERGEANT, MAJOR, PRIVATE, GENERAL
+Dr. ___|STRANGE, DOLITTLE, NO, SEUSS
+
+Toys|DOLL, KITE, MARBLES, SLINKY
+Of the best kind|TOP, PRIME, CHOICE, SUPERB
+Places to stream a show|HULU, PEACOCK, TUBI, DISNEY PLUS
+Things you can lose|TEMPER, NERVE, MIND, VOICE
+
+Sleep|NAP, DOZE, SNOOZE, SLUMBER
+Kinds of party|BIRTHDAY, COSTUME, POOL, DINNER
+Bar games|DARTS, SHUFFLEBOARD, FOOSBALL, TRIVIA
+Add KIN|PUMP, MUNCH, BUMP, LAMB
+
+Hot drinks|COFFEE, TEA, COCOA, CIDER
+Shades of brown|TAN, CHESTNUT, UMBER, SIENNA
+Trigonometry, for short|SIN, COS, SEC, COT
+___ table|DINING, TIMES, PICNIC, OPERATING
+
+Superheroes|BATMAN, THOR, HULK, SUPERMAN
+Photographer's gear|FLASH, LENS, SHUTTER, TRIPOD
+Parts of the eye|IRIS, PUPIL, RETINA, CORNEA
+Photo___|BOMB, COPY, FINISH, SHOOT
+
+Rooms in a house|KITCHEN, ATTIC, BATHROOM, BEDROOM
+Animal homes|DEN, NEST, BURROW, HIVE
+Quarterbacks|BRADY, MANNING, MAHOMES, ALLEN
+Add LAND to get a country|FIN, ICE, IRE, THAI
+
+Tools|HAMMER, DRILL, WRENCH, PLIERS
+Noticed|SAW, SPOTTED, WITNESSED, OBSERVED
+Patterns|STRIPED, CHECKERED, PLAID, PAISLEY
+___head|ARROW, EGG, FOUNTAIN, LETTER
+
+School subjects|MATH, ART, SCIENCE, GEOGRAPHY
+In a web browser|TAB, COOKIE, BOOKMARK, HISTORY
+Sodas|SPRITE, FANTA, CRUSH, FRESCA
+Pop___|CORN, STAR, QUIZ, TART
+
+Big cats|LION, LEOPARD, CHEETAH, TIGER
+Fancy cars|JAGUAR, LEXUS, BENTLEY, PORSCHE
+Golfers|WOODS, PALMER, NICKLAUS, MICKELSON
+Scrambled countries|PLANE, ENEMY, PURE, MAIL
+
+Things for a baby|CRIB, BIB, STROLLER, PACIFIER
+Make nervous|RATTLE, SHAKE, FLUSTER, UNSETTLE
+Somebody's place|PAD, DIGS, QUARTERS, ABODE
+Milk ___|MAID, MAN, WEED, DUDS
+
+Ways to cook|FRY, GRILL, BOIL, STEAM
+Make fun of|ROAST, RIB, NEEDLE, RAZZ
+Ask a lot of questions|QUIZ, INTERROGATE, PUMP, EXAMINE
+Space ___|STATION, SUIT, CADET, HEATER
+
+Halloween costumes|WITCH, PUMPKIN, SKELETON, VAMPIRE
+Refuse to answer|GHOST, IGNORE, SNUB, SHUN
+Winter Olympics events|LUGE, CURLING, BIATHLON, BOBSLED
+Spice Girls|SPORTY, SCARY, BABY, POSH
+
+On a bed|PILLOW, SHEET, BLANKET, MATTRESS
+Cover|COAT, CARPET, SHROUD, CLOAK
+Parts of a tree|LEAF, BARK, TRUNK, ROOT
+___ fight|FOOD, SNOWBALL, BULL, SWORD
+
+Feelings|JOY, ANGER, FEAR, SURPRISE
+Brands for washing|DAWN, GAIN, CASCADE, TIDE
+Times of day|DUSK, NOON, MIDNIGHT, TWILIGHT
+___ party|TEA, SEARCH, THIRD, HOUSE
+
+Grains|RICE, OATS, BARLEY, WHEAT
+Universities|DUKE, YALE, BROWN, TUFTS
+Breakfast cereals|CHEX, TRIX, KIX, LIFE
+___guard|MUD, BODY, COAST, VAN
+
+Ways to walk|STROLL, MARCH, STRUT, AMBLE
+On the calendar|APRIL, MAY, JUNE, AUGUST
+Helping verbs|CAN, MUST, SHOULD, MIGHT
+Hidden birds|SCOWL, CROWD, WRENCH, SWANKY
+
+Greetings|HELLO, HI, HEY, HOWDY
+James Bond movies|GOLDFINGER, MOONRAKER, THUNDERBALL, SPECTRE
+Adele songs|SKYFALL, EASY ON ME, RUMOUR HAS IT, HOMETOWN GLORY
+Nail ___|POLISH, FILE, SALON, GUN
+
+For cleaning floors|MOP, BROOM, VACUUM, DUSTER
+Someone who only takes|SPONGE, LEECH, MOOCH, FREELOADER
+Worn or carried by a cowboy|SPURS, LASSO, CHAPS, HOLSTER
+Change of ___|HEART, PACE, PLANS, SCENERY
+
+Fabrics|COTTON, SILK, DENIM, VELVET
+Snakes|COBRA, VIPER, PYTHON, BOA
+Programming languages|JAVA, RUBY, SWIFT, RUST
+___ candy|EYE, ROCK, HARD, ARM
+
+Parts of a castle|MOAT, TOWER, DUNGEON, DRAWBRIDGE
+Hold on to|KEEP, SAVE, RETAIN, STASH
+Soccer moves|TACKLE, VOLLEY, DRIBBLE, HEADER
+Tarot cards|DEVIL, HERMIT, FOOL, MAGICIAN
+`.trim().split('\n\n').map((p) => p.split('\n').map((l) => { const [title, words] = l.split('|'); return [title, words.split(', ')]; }));
