@@ -22,7 +22,7 @@ function makeRound(n, seed) {
   const all = early ? ['sign', 'rail', 'gravel', 'cracks'] : ['sign', 'rail', 'gravel', 'gulls', 'cracks'];
   if (!early) for (let gone = next() < .5 ? 1 : 2; gone; gone--) all.splice(Math.floor(next() * all.length), 1);
   const hints = all.map((kind) => ({ kind, d: Math.max(6, last - rnd(...HINTS[kind][early ? 0 : 1])) }));
-  if (n > 4 && next() < .4 && edge > 280) hints.push({ kind: ['cracks', 'gravel', 'rail'][Math.floor(next() * 3)], d: rnd(80, edge - 170) }); // a hint that lies
+  if (n > 4 && next() < .4 && edge > 280) hints.push({ kind: ['cracks', 'gravel', 'rail'][Math.floor(next() * 3)], d: rnd(80, edge - 170), fake: true }); // a hint that lies
   if (n > 2) for (let i = 0; i < 2; i++) hints.push({ kind: 'sheep', d: rnd(60, edge - 12) });
   // how far ahead of the car the fog ends. In the first rounds the edge itself shows up just in time
   const sight = stopLen(v) + ([15, 10, 6][n - 1] ?? 4);
@@ -37,7 +37,16 @@ const DRIVERS = [
   { name: 'Eddie', says: 'Steady. Waits to see what you do.', gap: 11, over: .11, scare: .5, react: .38 },
   { name: 'Nate', says: 'Fearless. Almost never brakes first.', gap: 6, over: .26, scare: .22, react: .28 },
 ];
+// the bots that can take a seat among real players: the three drivers and two more
+const BOTS = [...DRIVERS, { name: 'Rosa', gap: 8, over: .13, scare: .35, react: .34 }, { name: 'Hank', gap: 15, over: .07, scare: .65, react: .45 }];
 const luck = between(Math.random);
 const planFor = (r, who) => timeFor(r.v, r.edge - (Math.random() < who.over ? -luck(1, 8) : who.gap * Math.exp(luck(-.8, .8))) - stopLen(r.v));
 
-export { spare, TUNE, HINTS, DRIVERS, newSeed, makeRound, gapOf, planFor, timeFor, stopLen, speedOf, free, carAt, luck };
+// when a bot means to brake. Without cracks to go by it's less sure, and a hint that lies can fool it
+function botPlan(r, who) {
+  const fake = r.hints.find((h) => h.fake), sure = r.hints.some((h) => h.kind === 'cracks' && !h.fake);
+  if (fake && Math.random() < who.scare * (fake.kind === 'cracks' ? .8 : .3)) return timeFor(r.v, fake.d + r.v * luck(.1, .7));
+  const gap = Math.random() < who.over * (sure ? 1 : 1.7) ? -luck(.5, 9) : who.gap * Math.exp(luck(-1, .8)) * (sure ? 1 : luck(.6, 2.2));
+  return timeFor(r.v, r.last - gap);
+}
+export { BOTS, botPlan, spare, TUNE, HINTS, DRIVERS, newSeed, makeRound, gapOf, planFor, timeFor, stopLen, speedOf, free, carAt, luck };

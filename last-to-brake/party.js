@@ -37,7 +37,8 @@ class Party {
   open() {
     if (this.closed) return;
     this.drop(); clearTimeout(this.retry);
-    const { url, key } = window.ONLINE;
+    const { url, key } = window.ONLINE || {};
+    if (!url) { this.joined = true; return this.change(); } // a private copy has no server: the host plays with bots only
     let ws;
     try { ws = new WebSocket(`${url.replace('https', 'wss')}/realtime/v1/websocket?apikey=${key}&vsn=1.0.0`); } catch { return this.again(); }
     this.ws = ws; this.opened = Date.now();
