@@ -18,7 +18,7 @@
    No finger movement is ever sent, only the color somebody hands in. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, HEX = /^[0-9a-f]{6}$/, MOST = 10, KEEP = 6 * 3600e3, KEY = 'match-that-color-2'; // a new number whenever old and new pages can't play together
+const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, HEX = /^[0-9a-f]{6}$/, MOST = 10, KEEP = 6 * 3600e3, KEY = 'match-that-color-3'; // a new number whenever old and new pages can't play together
 const LONE = !window.ONLINE?.url; // a private copy can't link phones
 const TIMES = [20e3, 45e3, 0];
 const GRACE = 3600;   // after the clock runs out, this long for everybody's color to arrive
@@ -105,8 +105,8 @@ function stand() {
 
 /* ---------- which picture: nobody in the room should get one twice ---------- */
 const bit = (i) => 1n << BigInt(i);
-const seen = () => { const h = read(localStorage, 'color-seen'); return bitsOk(h) ? BigInt('0x' + h) : 0n; };
-function note(q) { const s = seen() | bit(q); write(localStorage, 'color-seen', s.toString(16)); }
+const seen = () => { const h = read(localStorage, 'color-seen-2'); return bitsOk(h) ? BigInt('0x' + h) : 0n; };
+function note(q) { const s = seen() | bit(q); write(localStorage, 'color-seen-2', s.toString(16)); }
 function drawing(used, from) { // not used here yet, and if possible not seen on this phone either
   const all = PICS.map((_, i) => i).filter((i) => from === 2 || (i < DRAWINGS) === (from === 3)), old = BigInt('0x' + used), mine = seen();
   for (const from of [all.filter((i) => !((old | mine) & bit(i))), all.filter((i) => !(old & bit(i))), all]) if (from.length) return any(from);
