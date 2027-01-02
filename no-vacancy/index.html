@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts may run, and it may only contact the address listed here -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src wss://qqujpezfeurnvmwodeav.supabase.co https://qqujpezfeurnvmwodeav.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>No Vacancy</title>
+<!-- No viewport-fit=cover: the phone then keeps the page clear of its clock, island and battery by itself, also after a turn -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Forty guests, one room left. Quick hotel games in teams that change every time, and a vote on who gets sabotaged. 3 to 40 players.">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="style.css?v=514be48c">
+</head>
+<body>
+<header>
+  <button id="code" aria-label="The room: code, invite link and leaving" hidden>Room <b></b></button>
+  <span id="purse" hidden></span>
+  <nav>
+    <button id="help" class="round" aria-label="How to play">?</button>
+    <button id="mute" class="round" aria-label="Turn sound off"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M1 7h4l6-5v16l-6-5H1Z" fill="currentColor"/><path id="waves" d="M14 6q3 4 0 8M17 3q6 7 0 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div id="lost" role="status" hidden>Reconnecting</div>
+<main id="main"></main>
+<section id="game" hidden>
+  <div id="strip"><b id="time"></b><span id="what"></span><b id="score"></b></div>
+  <div id="frame"><canvas id="view" aria-label="The game"></canvas></div>
+  <div id="side"><div id="bars"></div><div id="line2"></div></div>
+</section>
+<footer id="foot" hidden></footer>
+<div id="over" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<script src="../party/online.js?v=221603a8"></script>
+<script src="link.js?v=786989bb"></script>
+<script src="../party/sound.js?v=64b23d6d"></script>
+<script src="rules.js?v=14fa3d66"></script>
+<script src="art.js?v=d392aa3b"></script>
+<script src="stage.js?v=a1029f8d"></script>
+<script src="games.js?v=537b7222"></script>
+<script src="game.js?v=d218bf52"></script>
+<script src="../party/all.js?v=1a3d7803"></script>
+</body>
+</html>
