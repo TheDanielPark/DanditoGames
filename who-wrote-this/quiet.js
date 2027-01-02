@@ -16,6 +16,10 @@ class Quiet extends Crowd {
     const turn = n * Quiet.GAP, t = this.now(), mine = Math.floor(t / turn) * turn + i * Quiet.GAP;
     return mine >= t ? mine - t : mine + turn - t;
   }
+  /* A message can get lost on the way. Whoever changed something last says "still here" once it has gone quiet, and a phone
+     that missed the change notices by the fingerprint and gets it, after about four seconds and not after twenty */
+  put(changes) { super.put(changes); this.later('echo', 2000 + Math.random() * 500, () => this.say('ping')); }
+  hear(m) { if (m?.t === 'set') this.cancel('echo'); super.hear(m); }
   ping() {
     const blank = !Object.keys(this.state).length;
     this.next = Date.now() + (blank ? 3500 : 4000 + Math.random() * 16000);
