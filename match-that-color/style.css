@@ -68,3 +68,5 @@ main.pick,main.result{gap:10px}main.pick h2,main.result h2{margin-top:-4px}
 @media(prefers-reduced-motion:reduce){.in .wipe{animation:none}}
 .seats i,.tag{font-style:normal}.tag{display:inline-block;font-weight:600;font-size:14px;line-height:1;padding:3px 7px 4px;border-radius:4px;background:var(--wall);vertical-align:1px}
 .bots{display:grid;grid-template-columns:1fr 54px 48px 54px;align-items:center;text-align:center}.bots h2{text-align:left;margin:0}.bots b{font:400 26px/1 Title}.bots button{height:50px;border:2.500px solid var(--ink);border-radius:6px;background:var(--paper);font-weight:800;font-size:26px;line-height:1}.bots button:disabled{background:none;border-color:var(--off);color:var(--on-off)}
+.part{font-weight:700;font-size:18px;margin-top:-8px}a.link{display:inline-grid;place-items:center;color:inherit;margin:-8px auto 0}
+@media(min-width:800px){main.pick:not(.sent){grid-template-rows:auto}main.pick:not(.sent)>.part{grid-column:1/-1}main.pick:not(.sent)>.easel{grid-row:auto/span 2}main.pick:not(.sent)>.desk{grid-column:2}}

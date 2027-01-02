@@ -4,7 +4,7 @@
      open         true once the room exists
      of, clock    how many pictures; 0 quick, 1 normal, 2 no clock
      live         1: the picture fills in while you pick, 0: it stays blank
-     from         0 the game's drawings, 1 the players' own pictures, 2 both
+     from         0 famous characters, 1 the players' own pictures, 2 everything, 3 the game's drawings
      keep         the drawings this room already had, while everybody is in the lobby
      p:<id>       a player { name, at (order of joining), gone, bot }
      m:<id>       how many pictures of their own a player has on their phone
@@ -18,7 +18,7 @@
    No finger movement is ever sent, only the color somebody hands in. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, HEX = /^[0-9a-f]{6}$/, MOST = 10, KEEP = 6 * 3600e3, KEY = 'match-that-color';
+const ID = /^[0-9a-f]{16}$/, CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, HEX = /^[0-9a-f]{6}$/, MOST = 10, KEEP = 6 * 3600e3, KEY = 'match-that-color-2'; // a new number whenever old and new pages can't play together
 const LONE = !window.ONLINE?.url; // a private copy can't link phones
 const TIMES = [20e3, 45e3, 0];
 const GRACE = 3600;   // after the clock runs out, this long for everybody's color to arrive
@@ -38,7 +38,8 @@ const when = (n) => Number.isSafeInteger(n) && n >= 0;
 function valid(key, v) {
   if (key === 'open') return v === true;
   if (key === 'of') return [3, 5, 8].includes(v);
-  if (key === 'clock' || key === 'from') return int(v, 0, 2);
+  if (key === 'clock') return int(v, 0, 2);
+  if (key === 'from') return int(v, 0, 3);
   if (key === 'live') return int(v, 0, 1);
   if (key === 'keep') return bitsOk(v);
   if (/^m:[0-9a-f]{16}$/.test(key)) return int(v, 0, 999);
@@ -48,7 +49,7 @@ function valid(key, v) {
   const ids = (a) => Array.isArray(a) && a.length <= MOST && a.every((i) => ID.test(i)) && new Set(a).size === a.length;
   const sums = (o, most) => !!o && typeof o === 'object' && Object.keys(o).length <= 60 && Object.entries(o).every(([i, n]) => ID.test(i) && int(n, 0, most));
   if (!ID.test(v.r)) return false;
-  if (key === 'round') return [3, 5, 8].includes(v.of) && int(v.n, 1, v.of) && int(v.clock, 0, 2) && int(v.live, 0, 1) && int(v.from, 0, 2) && ids(v.who) && v.who.length > 0 && (int(v.src, 0, PICS.length - 1) || ID.test(v.src)) && bitsOk(v.used) && sums(v.took, 999) && sums(v.scores, 1e4) && when(v.at);
+  if (key === 'round') return [3, 5, 8].includes(v.of) && int(v.n, 1, v.of) && int(v.clock, 0, 2) && int(v.live, 0, 1) && int(v.from, 0, 3) && ids(v.who) && v.who.length > 0 && (int(v.src, 0, PICS.length - 1) || ID.test(v.src)) && bitsOk(v.used) && sums(v.took, 999) && sums(v.scores, 1e4) && when(v.at);
   if (key === 'pic') return when(v.at) && when(v.end) && (int(v.q, 0, PICS.length - 1) || photoOk(v.photo));
   if (key === 'show') return ids(v.in) && int(v.i, 0, 1) && when(v.at);
   if (/^g:[0-9a-f]{16}$/.test(key)) return HEX.test(v.c);
@@ -94,7 +95,7 @@ function stand() {
   const here = (id) => !!person(id) && !person(id).gone;
   const pic = now('pic'), show = pic && now('show'), colors = {}, s = { round, pic, show, colors, here };
   if (!pic) return { ...s, stage: 'load', at: round.at };
-  Object.assign(s, pic.photo ? { name: pic.photo.name || 'This picture', hex: pic.photo.hex, line: 'From ' + nameOf(round.src), photo: pic.photo } : { name: PICS[pic.q][0], hex: PICS[pic.q][2].slice(1), line: PICS[pic.q][3], q: pic.q });
+  Object.assign(s, pic.photo ? { name: pic.photo.name || 'This picture', hex: pic.photo.hex, line: 'From ' + nameOf(round.src), photo: pic.photo } : { name: PICS[pic.q][0], hex: PICS[pic.q][2].slice(1), line: PICS[pic.q][3], q: pic.q, star: pic.q >= DRAWINGS });
   for (const id of round.who) { const g = now('g:' + id); if (g) colors[id] = g.c; else if (isBot(id)) colors[id] = guessed(round.r, nameOf(id), s.hex); }
   if (!show) { s.waiting = round.who.filter((id) => !colors[id] && here(id)); return { ...s, stage: 'pick', end: pic.end, at: pic.at, due: !s.waiting.length || (!!pic.end && room.timed && room.now() > pic.end + GRACE) }; }
   s.gain = {}; s.scores = { ...round.scores };
@@ -105,9 +106,9 @@ function stand() {
 /* ---------- which picture: nobody in the room should get one twice ---------- */
 const bit = (i) => 1n << BigInt(i);
 const seen = () => { const h = read(localStorage, 'color-seen'); return bitsOk(h) ? BigInt('0x' + h) : 0n; };
-function note(q) { const s = seen() | bit(q); write(localStorage, 'color-seen', (s === bit(PICS.length) - 1n ? bit(q) : s).toString(16)); }
-function drawing(used) { // not used here yet, and if possible not seen on this phone either
-  const all = PICS.map((_, i) => i), old = BigInt('0x' + used), mine = seen();
+function note(q) { const s = seen() | bit(q); write(localStorage, 'color-seen', s.toString(16)); }
+function drawing(used, from) { // not used here yet, and if possible not seen on this phone either
+  const all = PICS.map((_, i) => i).filter((i) => from === 2 || (i < DRAWINGS) === (from === 3)), old = BigInt('0x' + used), mine = seen();
   for (const from of [all.filter((i) => !((old | mine) & bit(i))), all.filter((i) => !(old & bit(i))), all]) if (from.length) return any(from);
 }
 const own = (id) => id === me ? ALBUM.all.length : room.get('m:' + id) || 0;
@@ -117,7 +118,7 @@ const rounds = () => room.get('of') ?? 5, clock = () => room.get('clock') ?? 1, 
 
 function deal({ used, took, ...round }) {
   const have = players().filter((p) => room.awake(p.id)).flatMap((p) => Array(Math.max(0, own(p.id) - (took[p.id] || 0))).fill(p.id)); // everybody's pictures have the same chance
-  const src = have.length && (round.from === 1 || (round.from === 2 && random(2))) ? any(have) : drawing(used), r = newId(), yours = typeof src === 'string';
+  const src = have.length && (round.from === 1 || (round.from === 2 && random(2))) ? any(have) : drawing(used, round.from), r = newId(), yours = typeof src === 'string';
   const next = { round: { ...round, r, src, who: players().map((p) => p.id), at: time(1), used: yours ? used : (BigInt('0x' + used) | bit(src)).toString(16), took: yours ? { ...took, [src]: (took[src] || 0) + 1 } : took } };
   return yours ? next : { ...next, pic: look(r, round.clock, { q: src }) };
 }
@@ -191,7 +192,7 @@ function steer(s) {
     const now = stand();
     if (now.round?.r !== r || now.stage !== stage || !ready(now)) return;
     if (stage !== 'load') return room.put(onward(now));
-    const q = drawing(now.round.used); // a drawing steps in for a picture that never came
+    const q = drawing(now.round.used, now.round.from); // a drawing steps in for a picture that never came
     room.put({ round: { ...now.round, src: q, used: (BigInt('0x' + now.round.used) | bit(q)).toString(16) }, pic: look(r, now.round.clock, { q }) });
   }, false);
 }
@@ -324,7 +325,7 @@ function home(msg = '') {
   history.replaceState(null, '', location.pathname);
   $('code').hidden = $('over').hidden = $('line').hidden = true; view.last = null; was = '';
   const old = read(sessionStorage, KEY) || read(localStorage, KEY), back = old && CODE.test(old.code) && Date.now() - old.at < KEEP;
-  view('home', `${title}<div class="hero">${drawn(COVER, '', 'A frog prince without its green')}${mixer()}</div><p class="pitch">A famous picture has lost a color. Mix it from memory. The closest wins.</p><p id="msg" role="alert">${esc(msg)}</p>
+  view('home', `${title}<div class="hero">${drawn(COVER, '', 'A frog prince without its green')}${mixer()}</div><p class="pitch">What color is Mario’s cap, exactly? Mix it from memory. The closest wins.</p><p id="msg" role="alert">${esc(msg)}</p>
     ${back ? button('back', `Go back to ${esc(old.code)}`) : ''}${LONE ? '' : nameField()}
     ${LONE ? button('solo', 'Play') + '<p class="small">This private copy can’t link phones, so here you play alone.</p>'
     : button('open', 'Start a room', '', back ? 'plain' : '') + `<form class="join"><label class="field"><span>Or join with a code</span><input id="typed" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label><button class="b plain">Join</button></form>
@@ -373,24 +374,26 @@ function lobby() {
   const n = players().length, left = least() - n, bots = n - people().length;
   view('lobby', `${solo() ? `<h2 class="alone">Playing ${n > 1 ? 'with bots' : 'alone'}</h2>` : `<p class="lead">Your code</p><p class="big">${room.code}</p>${plain('share', 'Send invite link')}<ul class="seats">${seats()}${left > 0 ? '<li class="free"><b>Waiting for one more</b></li>' : ''}</ul>`}${solo() && n > 1 ? `<ul class="seats">${seats()}</ul>` : ''}
     <div class="bots" role="group" aria-label="Bots"><h2>Bots</h2><button data-do="bot" data-v="-1" aria-label="One bot less" ${bots ? '' : 'disabled'}>−</button><b role="status">${bots}</b><button data-do="bot" data-v="1" aria-label="One bot more" ${n < MOST && bots < Object.keys(BOTS).length ? '' : 'disabled'}>+</button></div>
-    ${choice('of', rounds(), [[3, '3'], [5, '5'], [8, '8']], 'Pictures')}
-    ${pool() ? choice('from', from(), [[0, 'The game’s'], [1, solo() ? 'Mine' : 'Ours'], [2, 'Both']], 'Which ones') : ''}${albumLink()}
+    ${choice('of', rounds(), [[3, '3'], [5, '5'], [8, '8']], 'How many')}
+    ${choice('from', from(), [[0, 'Characters'], [3, 'Pictures'], ...(pool() ? [[1, solo() ? 'Mine' : 'Ours']] : []), [2, 'All']], 'Which ones')}${albumLink()}
     ${choice('clock', clock(), [[0, '20 s'], [1, '45 s'], [2, 'No clock']], 'Time to mix')}
     ${choice('live', live(), [[0, 'Stays blank'], [1, 'Fills in']], 'The picture while you mix')}
     ${button('start', left > 0 ? 'Waiting for one more' : solo() ? 'Start' : `Start with ${n}`, left > 0 ? 'disabled' : '')}${solo() ? '' : '<p class="small">Anyone can start. Up to 10 can play.</p>'}`);
 }
-const bar = (s) => `<div class="bar"><span>Picture ${s.round.n} of ${s.round.of}</span>${s.end ? '<b id="clock" role="timer"></b>' : ''}</div>`;
+const bar = (s) => `<div class="bar"><span>Round ${s.round.n} of ${s.round.of}</span>${s.end ? '<b id="clock" role="timer"></b>' : ''}</div>`;
 const queue = (s) => { const w = s.waiting.filter((id) => id !== me); return `<p class="lead" role="status">${w.length ? (w.length > 3 ? `${w.length} are still mixing` : `${names(w.map((id) => esc(nameOf(id))))} ${w.length === 1 ? 'is' : 'are'} still mixing`) : 'That’s everyone'}</p>${slow(s) && w.length ? ballot(s, 'Go on without them') : ''}`; };
+const head = (s) => `<h2>${esc(s.name)}</h2>${s.star ? `<p class="part">${esc(s.line)}</p>` : ''}`;
+const find = (s) => `<a class="link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?udm=2&q=${encodeURIComponent(s.name)}">See real pictures</a>`;
 const loading = (s) => view('load', `${bar(s)}<h2>${s.round.src === me ? 'Sending your picture' : `${esc(nameOf(s.round.src))} is sending a picture`}</h2><div class="easel blank"></div>`);
 
 function picking(s) {
   const d = drafted(s), sentIt = s.colors[me] ?? (handed(s, 'g') ? mixed(d) : null);
   if (sentIt || !s.round.who.includes(me)) {
-    if (view('pick sent', `${bar(s)}<h2>${esc(s.name)}</h2><div class="easel">${shot(s, sentIt && s.round.live ? sentIt : '')}</div>${sentIt ? `<div class="chip" style="--c:#${sentIt}"><b>Your color</b></div>` : '<p class="lead">You’re in from the next picture.</p>'}${queue(s)}`, s.round.r) && s.photo) develop(s.photo);
+    if (view('pick sent', `${bar(s)}${head(s)}<div class="easel">${shot(s, sentIt && s.round.live ? sentIt : '')}</div>${sentIt ? `<div class="chip" style="--c:#${sentIt}"><b>Your color</b></div>` : '<p class="lead">You’re in from the next picture.</p>'}${queue(s)}`, s.round.r) && s.photo) develop(s.photo);
     else if (s.photo) develop(s.photo);
     return;
   }
-  if (!view('pick', `${bar(s)}<h2>${esc(s.name)}</h2><div class="easel">${shot(s, '')}</div><div class="mix">${mixer()}<div class="side"><div class="chip"><b>Your color</b></div>${button('send', 'Hand it in', 'disabled')}</div></div>${desk()}`, s.round.r)) return;
+  if (!view('pick', `${bar(s)}${head(s)}<div class="easel">${shot(s, '')}</div><div class="mix">${mixer()}<div class="side"><div class="chip"><b>Your color</b></div>${button('send', 'Hand it in', 'disabled')}</div></div>${desk()}`, s.round.r)) return;
   const main = $('main'), art = main.querySelector('.easel .art'); let frame = 0;
   if (s.photo) develop(s.photo).then(() => d.done && s.round.live && art.isConnected && main.put(false));
   wire(main, d, (touched) => {
@@ -406,16 +409,16 @@ function picking(s) {
 const verdict = (n) => n >= 990 ? 'Perfect eye' : n >= 950 ? 'So close' : n >= 870 ? 'Really good' : n >= 750 ? 'Not bad' : n >= 550 ? 'Somewhere near' : n >= 300 ? 'Way off' : 'What was that?';
 function showing(s) {
   const mine = s.colors[me], key = s.round.r, order = s.round.who.filter((id) => s.show.in.includes(id)).sort((a, b) => s.gain[b] - s.gain[a]), none = s.round.who.filter((id) => !s.show.in.includes(id) && s.here(id));
-  if (!s.known) { if (view('result', `${bar(s)}<h2>${esc(s.name)}</h2><div class="easel">${shot(s, mine || '')}</div><div class="pair wait"><div class="chip" style="--c:#${mine || 'dedede'}"><b>${mine ? 'Your color' : 'No color from you'}</b></div><div class="chip none"><b>The real one</b></div></div><p class="score" aria-hidden="true">&nbsp;</p>`, key) && s.photo) develop(s.photo); return; }
+  if (!s.known) { if (view('result', `${bar(s)}${head(s)}<div class="easel">${shot(s, mine || '')}</div><div class="pair wait"><div class="chip" style="--c:#${mine || 'dedede'}"><b>${mine ? 'Your color' : 'No color from you'}</b></div><div class="chip none"><b>The real one</b></div></div><p class="score" aria-hidden="true">&nbsp;</p>`, key) && s.photo) develop(s.photo); return; }
   if (showing.key !== key) {
     showing.key = key;
     if (s.round.who.includes(me)) { draft.past[s.round.n - 1] = { name: s.name, hex: s.hex, mine: mine || null, n: s.gain[me] }; keepDraft(); }
     if (room.now() - s.show.at < DRUM + 1500 && mine) { chime(s.gain[me]); if (s.gain[me] >= 950) buzz(80); }
   }
   const real = s.photo ? 'real' : s.hex;
-  if (view('result known', `${bar(s)}<h2>${esc(s.name)}</h2><div class="easel"><div class="under">${shot(s, mine || '')}</div><div class="wipe">${shot(s, real)}</div></div>
+  if (view('result known', `${bar(s)}${head(s)}<div class="easel"><div class="under">${shot(s, mine || '')}</div><div class="wipe">${shot(s, real)}</div></div>
     <div class="pair"><div class="chip" style="--c:#${mine || 'dedede'}"><b>${mine ? 'Your color' : 'No color from you'}</b>${mine ? `<small>#${mine.toUpperCase()}</small>` : ''}</div><div class="chip" style="--c:#${s.hex}"><b>The real one</b><small>#${s.hex.toUpperCase()}</small></div></div>
-    <p class="score" role="status">${mine ? `<b>${pct(s.gain[me])}%</b> ${verdict(s.gain[me])}` : 'Nothing handed in'}</p><p class="small">${esc(s.line)}</p>
+    <p class="score" role="status">${mine ? `<b>${pct(s.gain[me])}%</b> ${verdict(s.gain[me])}` : 'Nothing handed in'}</p>${s.star ? find(s) : `<p class="small">${esc(s.line)}</p>`}
     ${alone() ? '' : `<ol class="ranks">${order.map((id, i) => `<li class="${id === me ? 'me' : ''}"><span>${1 + order.filter((x) => s.gain[x] > s.gain[id]).length}</span><div class="mini">${shot(s, s.colors[id], 120)}</div><b>${You(id)}${tag(id)}</b><em>${pct(s.gain[id])}%</em></li>`).join('')}${none.map((id) => `<li class="no"><span></span><div class="mini">${shot(s, '', 120)}</div><b>${You(id)}</b><em>0%</em></li>`).join('')}</ol>`}
     ${ballot(s, s.last ? alone() ? 'See how you did' : 'Who won?' : 'Next picture')}`, key + 'known') && s.photo) develop(s.photo);
 }
@@ -428,9 +431,9 @@ function ended(s) {
   if (alone()) {
     const key = 'color-best-' + s.round.of, old = read(localStorage, key) || 0, n = average(me);
     if (ended.r !== s.round.r) { ended.r = s.round.r; ended.old = old; if (n > old) write(localStorage, key, n); }
-    best = n > ended.old ? (ended.old ? `<p class="lead">A new best. Before it was ${pct(ended.old)}%.</p>` : '') : `<p class="lead">Your best for ${s.round.of} pictures is ${pct(ended.old)}%.</p>`;
+    best = n > ended.old ? (ended.old ? `<p class="lead">A new best. Before it was ${pct(ended.old)}%.</p>` : '') : `<p class="lead">Your best over ${s.round.of} rounds is ${pct(ended.old)}%.</p>`;
   }
-  view('over', `${alone() ? `<p class="lead">Your accuracy</p><h1>${pct(average(me))}%</h1>${best}` : `<h1>${!w.length ? 'Nobody wins' : w.length === 1 && w[0] === me ? 'You win!' : `${names(w.map(You))} ${w.length === 1 ? 'wins' : 'win'}!`}</h1><p class="small">Average over ${s.round.of} pictures</p>
+  view('over', `${alone() ? `<p class="lead">Your accuracy</p><h1>${pct(average(me))}%</h1>${best}` : `<h1>${!w.length ? 'Nobody wins' : w.length === 1 && w[0] === me ? 'You win!' : `${names(w.map(You))} ${w.length === 1 ? 'wins' : 'win'}!`}</h1><p class="small">Average over ${s.round.of} rounds</p>
     <ol class="ranks">${o.map((id) => `<li class="${id === me ? 'me' : ''}"><span>${1 + o.filter((x) => s.scores[x] > s.scores[id]).length}</span><b>${You(id)}${tag(id)}</b><em>${pct(average(id))}%</em></li>`).join('')}</ol>`}
     ${past.length ? `<h2>Your colors</h2><ul class="past">${past.map((p) => `<li><div><i style="--c:${p.mine ? '#' + p.mine : 'var(--none-flat)'}"></i><i style="--c:#${p.hex}"></i></div><b>${esc(p.name)}</b><em>${pct(p.n)}%</em></li>`).join('')}</ul><p class="small">Yours on the left, the real one on the right.</p>` : ''}
     ${players().length >= least() ? button('again', 'Play again') : ''}${plain('lobby', solo() ? 'Change the game' : 'Back to the room')}`);
@@ -441,10 +444,11 @@ let before = null;
 function sheet(kind, html) { before ??= document.activeElement; const o = $('over'); o.dataset.kind = kind; o.innerHTML = `<div class="sheet">${html}</div>`; o.hidden = false; o.scrollTop = 0; o.focus(); }
 function close() { $('over').hidden = true; $('over').innerHTML = ''; before?.focus?.({ preventScroll: true }); before = null; editing = null; }
 const help = () => sheet('help', `<h2>How to play</h2>
-  <h3>The goal</h3><p>A picture everybody knows has lost one color. Mix that exact color from memory. The closest wins.</p>
+  <h3>The goal</h3><p>You get a famous character, or a picture that has lost one color. Mix the exact color from memory. The closest wins.</p>
   <h3>Mixing</h3><p>Drag around the wheel. Around the edge are the colors, and toward the middle they get paler. Then fine-tune with the sliders, and set how dark it is with Brightness. RGB gives you red, green and blue sliders instead.</p>
   <h3>Handing in</h3><p>Once you hand it in, it’s final. If time runs out, the color you have is handed in for you.</p>
   <h3>Points</h3><p>100% is the exact same color. It’s measured the way eyes see it, so being a little too dark costs less than being the wrong color. The best average over all the pictures wins.</p>
+  <h3>Characters</h3><p>You see the name, which part to match, and an ordinary thing that fills with the color. Colors change a little from show to show, so the usual one counts. Afterwards a link finds real pictures of them.</p>
   <h3>Your own pictures</h3><p>Load any picture from your phone and tap the color to take out. It stays on your phone, and only goes to the people in your room while it’s being played.</p>
   <h3>Bots</h3><p>Pick how many before you start. They mix from memory too, so they’re sometimes close and sometimes way off. Teal and Mauve have the best eyes, Puce the worst. A bot leaves if a person needs its place.</p>
   <h3>Moving on</h3><p>The next picture comes up once more than half of you tap Next.</p>
