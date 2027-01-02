@@ -34,6 +34,7 @@ Games to play together, each on your own phone with a shared code:
 - **Sleepwalker** (3 to 6): everyone knows where you are except one
 - **Common Thread** (2 to 6): sixteen words, four hidden groups, four wrong guesses
 - **Short Fuse** (2 to 10): say something that fits and pass the bomb before it blows
+- **Order Up** (2 to 6): run a kitchen together, where your orders are cooked on someone else’s phone
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 
