@@ -250,6 +250,17 @@ li{width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n) - .02px)}
 .order-up{--c:#eeb33b;--d:#7d1f12;--s:1}.order-up .name{font-family:Caprasimo,Fredoka,serif;font-weight:400}
 .order-up .chef{animation:chef .9s ease-in-out infinite}.order-up .b{animation-delay:-.45s}@keyframes chef{50%{transform:translateY(-9px)}}.order-up .slip{animation:slip 4s ease-out infinite}@keyframes slip{0%{transform:translateY(-110px)}9%,100%{transform:none}}
 
+@font-face{font-family:Ransom;src:url(who-wrote-this/title.woff2)}@font-face{font-family:Lineup;src:url(bad-witness/title.woff2)}@font-face{font-family:Bookings;src:url(no-vacancy/title.woff2)}@font-face{font-family:Nightsign;src:url(no-vacancy/script.woff2)}@font-face{font-family:Mixer;src:url(match-that-color/title.woff2)}
+.who-wrote-this{--c:#ffe14a;--d:#d4204f;--s:.74}.who-wrote-this .name{font-family:Ransom,Fredoka,serif;font-weight:400}
+.who-wrote-this .t1,.who-wrote-this .t2,.who-wrote-this .t3{animation:nib 4.500s ease-in-out infinite}.who-wrote-this .t2{animation-delay:-3s}.who-wrote-this .t3{animation-delay:-1.500s}@keyframes nib{0%,24%,100%{transform:none}8%{transform:translateY(-12px)}16%{transform:translateY(3px)}}
+.bad-witness{--c:#b9c1b2;--d:#d9560b;--s:1}.bad-witness .name{font-family:Lineup,Fredoka,sans-serif;font-weight:400}
+.screen .mug{inset:0;right:auto;width:300%;background:url(bad-witness/screen.webp) 0 0/100% 100%;animation:mug 6s steps(3) infinite}@keyframes mug{to{transform:translateX(-100%)}}
+.no-vacancy{--c:#35c9bf;--d:#241b47;--s:.9}.no-vacancy .name{font-family:Bookings,Fredoka,sans-serif;font-weight:400}
+.no-vacancy .no{animation:neon 5s steps(1) infinite}@keyframes neon{0%,56%,62%,68%,100%{opacity:1}53%,59%,65%{opacity:.15}}
+.match-that-color{--c:#fff;--d:#1b1b1b;--s:.62}.match-that-color .name{font-family:Mixer,Fredoka,sans-serif;font-weight:400}
+.match-that-color .skin{fill:#6fbf4a;animation:skin 9s steps(1) infinite}@keyframes skin{0%{fill:#fff}17%{fill:#e8a04a}34%{fill:#d86aa8}51%{fill:#5aa8d8}68%{fill:#6fbf4a}}
+.screen .mixer{right:4cqw;bottom:20cqw;width:36cqw;height:36cqw;border-radius:50%;border:.9cqw solid #1b1b1b;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
+
 /* rows of two on phones, five from 700px, six from 1060px, eight from 1360px; the last row is centered. Play Together: two, three, then five */
 @media(min-width:700px){
   body{gap:26px;padding-top:calc(26px + env(safe-area-inset-top))}

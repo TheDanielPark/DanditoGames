@@ -35,6 +35,10 @@ Games to play together, each on your own phone with a shared code:
 - **Common Thread** (2 to 6): sixteen words, four hidden groups, four wrong guesses
 - **Short Fuse** (2 to 10): say something that fits and pass the bomb before it blows
 - **Order Up** (2 to 6): run a kitchen together, where your orders are cooked on someone else’s phone
+- **Who Wrote This** (3 to 10): everyone answers the same question in secret, then you work out who wrote what
+- **Bad Witness** (2 to 8): one of you sees a suspect for five seconds, the others build the face from the description
+- **No Vacancy** (3 to 40): quick hotel games in changing teams, and a vote on who gets sabotaged
+- **Match That Color** (1 to 10): mix the missing color from memory, and the closest wins
 
 Each game is plain HTML, CSS and JavaScript in its own folder, with nothing to build. `leaderboard.js` holds the public settings for the shared top scores.
 
