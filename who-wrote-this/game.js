@@ -12,6 +12,7 @@
      list         { r, ids, at, end }     whose answers are in, shuffled. This ends the writing
      g:<id>       { r, g, f }       guesses: for each answer in the list a place in the list, or -1. f: the favorite
      show         { r, in, i, at }  whose guesses count, and which answer is being shown. This ends the guessing
+     n:<id>       { r, on }         a vote to move on, from the answer being shown or from people who take too long
    Who the answers and guesses belong to is in everyone's phone from the start, just never on the screen before its time. */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -53,6 +54,7 @@ function valid(key, v) {
   if (key === 'list') return ids(v.ids, MOST + 1) && when(v.at) && when(v.end);
   if (key === 'show') return ids(v.in, MOST) && int(v.i, 0, MOST + 1) && when(v.at);
   if (/^a:[0-9a-f]{16}$/.test(key)) return typeof v.t === 'string' && v.t !== '' && v.t === tidy(v.t);
+  if (/^n:[0-9a-f]{16}$/.test(key)) return /^(write|guess|show\d{1,2})$/.test(v.on);
   if (/^g:[0-9a-f]{16}$/.test(key)) return Array.isArray(v.g) && v.g.length <= MOST + 1 && v.g.every((n) => int(n, -1, MOST)) && int(v.f, -1, MOST);
   return false;
 }
@@ -159,9 +161,9 @@ function guess(id, r, g, f) {
 }
 /* What this phone has handed in goes out when its turn comes, at most three seconds later. On the screen it counts at once */
 let out = null, outTimer = 0;
-function hand(kind, s, fn) {
+function hand(kind, s, fn, who = s.round.who) {
   out = { key: s.round.r + kind, fn };
-  clearTimeout(outTimer); outTimer = setTimeout(flush, room.slot(s.round.who.length, Math.max(0, s.round.who.indexOf(me))));
+  clearTimeout(outTimer); outTimer = setTimeout(flush, room.slot(who.length, Math.max(0, who.indexOf(me))));
 }
 function flush() { clearTimeout(outTimer); if (out?.fn && room) { const fn = out.fn; out.fn = null; fn(); } }
 const handed = (s, kind) => out?.key === s.round.r + kind;
@@ -175,16 +177,38 @@ const keepDraft = () => write(sessionStorage, KEY + '-draft', draft);
 function submit(s) { const t = neat(drafted(s).t), r = s.round.r; if (t) hand('a', s, () => answer(me, r, t)); return !!t; }
 function lockIn(s) { const d = drafted(s), r = s.round.r, g = s.list.ids.map((id, k) => id === me ? -1 : d.g[k] ?? -1), f = d.f; hand('g', s, () => guess(me, r, g, f)); }
 
+/* Moving on takes more than half of everybody whose phone is awake, so that nobody is rushed and a locked phone holds nobody up */
+const topic = (s) => s.stage === 'show' ? 'show' + s.show.i : s.stage;
+function votes(s) {
+  const on = topic(s), all = players().map((p) => p.id), up = all.filter((id) => room.awake(id));
+  const yes = up.filter((id) => { const v = room.get('n:' + id); return v?.r === s.round.r && v.on === on; }), need = solo() ? 1 : Math.floor(up.length / 2) + 1;
+  const mine = yes.includes(me) || handed(s, 'n' + on);
+  return { on, all, yes, need, mine, count: yes.length + (mine && !yes.includes(me) ? 1 : 0), enough: yes.length >= need };
+}
+const onward = (s) => s.stage === 'write' ? toGuess(s, s.texts) : s.stage === 'guess' ? toShow(s, Object.keys(s.guesses)) : { show: { ...s.show, i: s.show.i + 1, at: time(1) } };
+const open = (s) => s.stage === 'show' ? s.known : (s.stage === 'write' || s.stage === 'guess') && slow(s);
+function vote() {
+  const s = stand(), v = open(s) && votes(s), r = s.round?.r;
+  if (!v || v.mine) return;
+  hand('n' + v.on, s, () => { // the vote that decides it also moves everybody on, in the same message
+    const now = stand(); if (now.round?.r !== r || topic(now) !== v.on) return;
+    const w = votes(now); if (!w.yes.includes(me)) room.put({ ['n:' + me]: { r, on: v.on }, ...(w.yes.length + 1 >= w.need && onward(now)) });
+  }, v.all);
+  draw();
+}
+const ballot = (s, label) => { const v = votes(s); return `${button('vote', v.mine ? 'You’re ready' : label, v.mine ? 'disabled' : '', s.stage === 'show' ? '' : 'plain')}${solo() ? '' : `<p class="small" role="status">${Math.min(v.count, v.need)} of ${v.need} votes to move on</p>`}`; };
+
 /* Things nobody presses: the phones take turns, so that the first one that's awake does it and the others hear of it in time */
 function steer(s) {
   const r = s.round.r, mine = s.round.who.includes(me), over = s.end && room.timed && room.now() >= s.end;
   if (mine && over && s.stage === 'write' && !s.texts[me] && !handed(s, 'a')) submit(s);
   if (mine && over && s.stage === 'guess' && !s.guesses[me] && !handed(s, 'g') && drafted(s).g.some((n) => n >= 0)) lockIn(s);
-  if (!s.due || room.timers?.lead) return;
+  const ready = (s) => s.due || (open(s) && votes(s).enough), on = topic(s);
+  if (!ready(s) || room.timers?.lead) return;
   const line = s.round.who.filter((id) => s.here(id) && room.awake(id)), at = line.indexOf(me);
   room.later('lead', 250 + 600 * (at < 0 ? line.length : at), () => {
     const now = stand();
-    if (now.round?.r === r && now.stage === s.stage && now.due) room.put(now.stage === 'write' ? toGuess(now, now.texts) : toShow(now, Object.keys(now.guesses)));
+    if (now.round?.r === r && topic(now) === on && ready(now)) room.put(onward(now));
   }, false);
 }
 
@@ -224,6 +248,7 @@ function enter(code, { state = {}, id, ahead = null, make } = {}) {
   if (make && code === 'SOLO') ['Eevee', 'Sydney', 'Goose', 'Waffles', 'Big Tony'].forEach((name, i) => { state['p:' + newId()] = [{ name, at: i + 1, c: (state['p:' + me][0].c + 1 + i * 2 + (i > 3)) % MOST }, 3 + i, me]; });
   if (!LONE) history.replaceState(null, '', code === 'SOLO' ? location.pathname : '#' + code);
   room = new Quiet({ game: KEY, code, id: me, state, ahead, valid, onchange: changed });
+  room.live = () => stand().stage === 'show'; // a phone that locks now must not hold up the vote
   stayOn(); draw();
 }
 function changed(from) {
@@ -342,7 +367,7 @@ const slow = (s) => !s.end && room.now() - s.at > 30000 && Object.keys(s.stage =
 function queue(s, busy) { // who the others are waiting for
   const w = s.waiting.filter((id) => id !== me);
   return `<ul class="crowd">${s.round.who.map((id) => `<li class="${s.waiting.includes(id) && !(id === me && s.round.who.includes(me)) ? 'busy' : ''}">${face(id)}<b>${You(id)}</b></li>`).join('')}</ul>
-    <p class="lead" role="status">${w.length ? (w.length > 3 ? `${w.length} are still ${busy}` : `${names(w.map((id) => esc(nameOf(id))))} ${w.length === 1 ? 'is' : 'are'} still ${busy}`) : 'That’s everyone'}</p>${slow(s) && w.length ? plain('on', 'Go on without them') : ''}`;
+    <p class="lead" role="status">${w.length ? (w.length > 3 ? `${w.length} are still ${busy}` : `${names(w.map((id) => esc(nameOf(id))))} ${w.length === 1 ? 'is' : 'are'} still ${busy}`) : 'That’s everyone'}</p>${slow(s) && w.length ? ballot(s, 'Go on without them') : ''}`;
 }
 const later = '<p class="lead">You’re in from the next question.</p>';
 function writing(s) {
@@ -395,7 +420,7 @@ function showing(s) {
     ${s.known ? `<div class="by">${face(a.by)}<h2 role="status">${a.by === me ? 'You wrote this' : `${esc(nameOf(a.by))} wrote this`}</h2></div>` : '<div class="by drum"><h2>Who wrote this?</h2></div>'}
     <p class="lead sum">${text}${h && s.known ? ` <span class="hearts">${HEART}${h}</span>` : ''}</p>
     <h3>${s.known && mine && a.by !== me ? (a.knew.includes(me) ? 'You got it' : `You said ${esc(nameOf(mine))}`) : 'What everybody guessed'}</h3>${said}
-    ${s.known ? button('next', s.show.i + 1 < n ? 'Next answer' : s.round.n === s.round.of ? 'Who won?' : 'See the scores', `data-v="${s.show.i}"`) : ''}`, key);
+    ${s.known ? ballot(s, s.show.i + 1 < n ? 'Next answer' : s.round.n === s.round.of ? 'Who won?' : 'See the scores') : ''}`, key);
 }
 
 const order = (s) => Object.keys(s.scores).filter((id) => s.here(id) || total(s.scores[id])).sort((a, b) => total(s.scores[b]) - total(s.scores[a]) || (nameOf(a) < nameOf(b) ? -1 : 1));
@@ -434,6 +459,7 @@ const help = () => sheet('help', `<h2>How to play</h2>
   <h3>Guess</h3><p>You see all the other answers. Tap who you think wrote each one. Every name goes on one answer, and you can change your mind until you lock in. Then give a heart to your favorite.</p>
   <h3>Points</h3><p>1 for each person your answer fools, 1 for each writer you get right, and ${HEARTS} for each heart you get.</p>
   <h3>The ghost writer</h3><p>With 3 to 5 players, one of the answers was written by the game, unless somebody wrote the question. Nobody gets points for fooling you with that one, but you do for spotting it.</p>
+  <h3>Moving on</h3><p>The next answer comes up once more than half of you tap Next.</p>
   <h3>Next question</h3><p>Whoever did best picks it from three, or writes their own.</p>
   <h3>Tips</h3><p>Write the way a friend would. Capitals at the start and the last period are fixed for you, so they don’t give you away.</p>${button('close', 'Got it')}`);
 const menu = () => sheet('room', `${solo() ? '<h2>Menu</h2>' : `<h2>Room ${room.code}</h2><ul class="seats">${seats()}</ul><p class="small">Someone new joins from the next question.</p>${button('share', 'Send invite link')}`}${plain('leave', solo() ? 'Stop playing' : 'Leave the room')}${plain('close', 'Close')}`);
@@ -477,8 +503,7 @@ const DO = {
   at: (v) => guessNow((d) => { d.at = +v; }),
   love: (v) => guessNow((d) => { d.f = +v; }),
   lock: () => guessNow((d, all, s) => { if (d.f >= 0 && all.every((k) => d.g[k] >= 0)) { lockIn(s); stamp(); } }),
-  on: () => { const r = stand().round?.r, stage = stand().stage; room.soon('on', () => { const s = stand(); if (s.round?.r === r && s.stage === stage && slow(s)) room.put(stage === 'write' ? toGuess(s, s.texts) : toShow(s, Object.keys(s.guesses))); }, 100); },
-  next: (v) => { const r = stand().round?.r; room.soon('next', () => { const s = stand(); if (s.stage === 'show' && s.round.r === r && s.show.i === +v && s.known) room.put({ show: { ...s.show, i: s.show.i + 1, at: time(1) } }); }, 40); },
+  vote,
   ask: (v) => { const s = stand(); if (s.stage === 'score') choose(cards(s)[+v]); }
 };
 addEventListener('click', (e) => {
