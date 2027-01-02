@@ -56,7 +56,7 @@ class Link {
   now() { return this.hosting || this.ahead === null ? Date.now() + (this.keep || 0) : Date.now() + this.ahead; }
 
   /* ---- the line: everybody hears "down", the host also hears "up" ---- */
-  topic(way) { return `no-vacancy-${way}-${this.code}`; }
+  topic(way) { return `no-vacancy2-${way}-${this.code}`; }
   open() {
     if (this.closed || this.solo) return;
     this.drop(); clearTimeout(this.retry);

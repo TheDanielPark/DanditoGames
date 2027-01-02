@@ -1,6 +1,6 @@
 /* No Vacancy: who plays with whom, what a game is worth, who gets sabotaged. Only the host's phone runs desk(); every phone has the same rules */
 const CAP = 40, LEAST = 3;
-const ROUNDS = [5, 8, 12];
+const ROUNDS = [3, 5, 8, 12, 16, 20];
 const TEAMS = [
   { name: 'Pool', c: '#1f9e9a', d: '#0c5558' },
   { name: 'Lobby Bar', c: '#e4573d', d: '#7d2319' },
@@ -28,7 +28,8 @@ const shuffle = (list, rng) => { const a = [...list]; for (let i = a.length - 1;
 const seedFor = (g, more = 0) => (g.sd + g.r * 7919 + more * 104729) >>> 0;
 const teamCount = (n) => n < 12 ? 2 : n < 20 ? 3 : 4;
 const PRIZE = { 2: [100, 0], 3: [100, 40, 0], 4: [100, 60, 30, 0] }, TOP = [50, 30, 20], SPORT = 50;
-const most = (ps) => ps.filter((p) => p.r).length > ps.length / 2;
+const most = (ps) => { const l = ps.filter((p) => !p.b); return l.filter((p) => p.r).length > l.length / 2; }; // bots never decide for people
+const BOTS = ['Goose', 'Eevee', 'Sydney', 'Waffles', 'Big Tony', 'Maxine', 'Jo', 'Pickles', 'Gerald', 'Noodle', 'Aunt Carol', 'Biscuit', 'Steve', 'Mango', 'Lady Ham', 'Turnip', 'Kevin', 'Pudding', 'Olga', 'Dumpling', 'Mr. Fish', 'Peaches', 'Bruno', 'Tofu', 'Gladys', 'Meatball', 'Rico', 'Beans', 'Doris', 'Nacho', 'Captain Jim', 'Muffin', 'Vlad', 'Sprout', 'Brenda', 'Moose', 'Pepper', 'Hank', 'Olive'];
 const inGame = (g) => g.p.filter((p) => p.tm !== null);
 const isBusy = (g) => ['intro', 'play', 'show', 'vote', 'curse'].includes(g.ph);
 
@@ -70,7 +71,8 @@ function desk(room, games) {
     let p = g.p.find((q) => q.i === i);
     if (!p && !o.bye && o.mine.n !== undefined) {
       const used = new Set(g.p.map((q) => q.s)); let s = 0; while (used.has(s)) s++;
-      if (g.p.filter((q) => !q.b).length >= CAP) { if (!room.refused.includes(i)) room.refused.push(i); room.recs.delete(i); tell(0); continue; }
+      if (g.p.length >= CAP && g.ph === 'lobby') g.p.splice(g.p.findLastIndex((q) => q.b), g.p.some((q) => q.b) ? 1 : 0); // people go before bots
+      if (g.p.length >= CAP) { if (!room.refused.includes(i)) room.refused.push(i); room.recs.delete(i); tell(0); continue; }
       p = person(i, freeName(g, str(o.mine.n, 12) || 'Guest', i), 0, s); p.l = freeLook(g, o.mine.l);
       if (g.ph !== 'lobby') p.m = Math.min(...g.p.map((q) => q.m)); // latecomers start level with the poorest guest
       g.p.push(p); tell(0);
@@ -94,6 +96,7 @@ function desk(room, games) {
     p.c = c[0];
     if (p.i !== g.boss && boss?.a) continue;
     if (c[1] === 'of' && ROUNDS.includes(c[2]) && g.ph === 'lobby') { g.of = c[2]; tell(0); }
+    if (c[1] === 'bots' && Number.isInteger(c[2]) && g.ph === 'lobby') { setBots(g, c[2]); tell(0); }
     if (c[1] === 'start' && g.ph === 'lobby' && g.p.filter((q) => q.a).length >= LEAST) { begin(g, games, now, Math.floor(Math.random() * 2 ** 31)); tell(0); }
     if (c[1] === 'lobby' && g.ph === 'end') { g.ph = 'lobby'; g.p = g.p.filter((q) => q.a || q.i === room.id); for (const q of g.p) Object.assign(q, { m: 0, tm: null, sc: null, r: 0 }); g.hit = []; g.last = []; g.res = null; tell(0); }
     if (c[1] === 'out' && g.ph === 'lobby' && c[2] !== room.id) { g.p = g.p.filter((q) => q.i !== c[2]); room.recs.delete(c[2]); tell(0); }
@@ -111,7 +114,7 @@ function desk(room, games) {
     for (const p of team) {
       const m = rec(p), t = (now - g.at) / 1000;
       if (p.b) {
-        const end = game.bot(rngOf(seedFor(g, 90 + p.s)), g), f = Math.max(0, Math.min(1, t / g.dur));
+        const end = Math.round(game.bot(rngOf(seedFor(g, 90 + p.s)), g) * (g.hit.some(([i]) => i === p.i) ? .6 : 1)), f = Math.max(0, Math.min(1, t / g.dur));
         const pg = Math.round(end * f); if (pg !== p.pg) { p.pg = pg; tell(2); }
         if (t > g.dur && p.sc === null) { p.sc = end; tell(2); }
         if (game.picks && !p.pk) { p.pk = game.picks(rngOf(seedFor(g, 70 + p.s)), g); tell(1); }
@@ -134,9 +137,9 @@ function desk(room, games) {
     const ok = (p, to) => to !== p.i && !g.last.includes(to) && g.p.some((q) => q.i === to);
     const botVote = (p) => { const l = g.p.filter((q) => ok(p, q.i)).sort((a, b) => b.m - a.m); return l[Math.floor(bot(p, 3) ** 2 * l.length)]?.i; };
     const vote = (p) => { const m = rec(p).vt; return p.b ? (now - g.at > 2000 + bot(p, 2) * 6000 ? botVote(p) : null) : Array.isArray(m) && m[0] === g.r && ok(p, m[1]) ? m[1] : null; };
-    const all = flag(vote);
+    const people = g.p.filter((p) => !p.b && p.a).length, all = flag((p) => p.b && people > 1 ? 1 : vote(p));
     if (now > g.to || (all && now - g.at > 2500)) {
-      const v = verdict(g, g.p.map(vote).filter(Boolean)), next = games[g.list[g.r + 1]], rng = rngOf(seedFor(g, 6));
+      const v = verdict(g, g.p.filter((p) => !p.b || people < 2).map(vote).filter(Boolean)), next = games[g.list[g.r + 1]], rng = rngOf(seedFor(g, 6));
       const old = new Set(g.hit.map((h) => h[1])); let fit = shuffle(next.curses, rng); fit = [...new Set([...fit.filter((c) => !old.has(c)), ...fit])];
       g.hit = v.hit.map((i, k) => [i, fit[k % fit.length]]); g.tally = v.tally;
       Object.assign(g, { ph: 'curse', at: now, to: now + 6500 + g.hit.length * 1200 }); for (const p of g.p) p.r = 0; tell(0);
@@ -148,6 +151,11 @@ function desk(room, games) {
 function freeName(g, n, i) { let name = n, k = 2; while (g.p.some((p) => p.i !== i && p.n.toLowerCase() === name.toLowerCase())) name = `${n.slice(0, 10)} ${k++}`; return name; }
 function freeLook(g, want, me) { const used = new Set(g.p.filter((p) => p !== me).map((p) => p.l)), from = Number.isInteger(want) && want >= 0 && want < 48 ? want : 0; for (let k = 0; k < 48; k++) if (!used.has((from + k) % 48)) return (from + k) % 48; return from; }
 
+function setBots(g, want) {
+  const people = g.p.filter((p) => !p.b).length, n = Math.max(0, Math.min(want, CAP - people)); let have = g.p.filter((p) => p.b);
+  while (have.length > n) { const last = have.pop(); g.p = g.p.filter((p) => p !== last); }
+  for (let k = 0; have.length < n; k++) { if (g.p.some((p) => p.i === 'bot' + k)) continue; const used = new Set(g.p.map((p) => p.s)); let s = 0; while (used.has(s)) s++; const p = person('bot' + k, freeName(g, BOTS[k % BOTS.length]), 0, s, 1); p.l = freeLook(g, (k * 7 + 10) % 48); g.p.push(p); have.push(p); }
+}
 function begin(g, games, now, seed) {
   const rng = rngOf(seed); g.sd = seed; g.r = 0; g.hit = []; g.last = []; g.res = null;
   let list = []; while (list.length < g.of) { let more = shuffle(Object.keys(games), rng); const old = g.list.slice(0, 3); if (!list.length) more = [...more.filter((x) => !old.includes(x)), ...more.filter((x) => old.includes(x))]; list.push(...more); } // the next night doesn't open with the same games
@@ -170,4 +178,4 @@ function deal(g, games, now) {
   Object.assign(g, { ph: 'intro', at: now, to: 0, n: ps.length, dur: game.dur(ps.length), res: null });
 }
 function play(g, games, now) { const at = now + 4000 + g.n * 50; Object.assign(g, { ph: 'play', at, to: at + g.dur * 1000 }); for (const p of g.p) Object.assign(p, { r: 0, sc: null, pg: 0, pk: null }); }
-if (typeof module !== 'undefined') module.exports = { CAP, LEAST, TEAMS, CURSES, rngOf, shuffle, seedFor, teamCount, pay, verdict, desk, newGame, person, inGame, deal, begin };
+if (typeof module !== 'undefined') module.exports = { CAP, LEAST, TEAMS, CURSES, rngOf, shuffle, seedFor, teamCount, pay, verdict, desk, newGame, person, setBots, inGame, deal, begin };

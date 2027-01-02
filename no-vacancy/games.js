@@ -1,4 +1,4 @@
-/* The twelve mini games. Each runs on its own phone from the same seed, so everybody gets the same game */
+/* The twenty mini games. Each runs on its own phone from the same seed, so everybody gets the same game */
 const around = (rng, mean, spread) => Math.max(0, Math.round(mean + (rng() + rng() + rng() - 1.5) * spread));
 const ALL = ['flip', 'tiny', 'dark', 'steam', 'quake', 'cards', 'gull', 'late'];
 const wallpaper = (c, a, b, step = 36) => { c.fillStyle = a; c.fillRect(0, 0, W, H); c.fillStyle = b; for (let x = 0; x < W; x += step * 2) c.fillRect(x, 0, step, H); };
@@ -386,6 +386,203 @@ GAMES.raid = {
         poly(c, [[70, 440], [190, 440], [204, 500], [56, 500]], '#c95f86'); poly(c, [[70, 440], [190, 440], [194, 452], [67, 452]], '#a3406a'); line(c, [[100, 440], [112, 418], [148, 418], [160, 440]], '#a3406a', 6); write(c, score, 130, 478, 26, '#fff');
         const r = on && caught <= 0; c.save(); c.translate(r ? 250 + Math.sin(t * 22) * 16 : 300, r ? 330 + Math.cos(t * 17) * 24 : 452); line(c, [[0, 0], [80, 110]], '#2b1838', 40); line(c, [[0, 0], [20, 27]], SK[0], 30); oval(c, -4, -6, 20, 18, SK[0]); for (const [a, b] of [[-22, -12], [-14, -22], [-1, -26], [-24, 4]]) line(c, [[-4, -4], r ? [a * .8, b * .8] : [a, b]], SK[0], 9); c.restore();
         write(c, open ? 'Don’t move!' : q ? 'Footsteps...' : r ? 'Grabbing' : 'Hold to grab', 250, 78, 17, open ? '#ffb3a6' : q ? '#ffe27a' : '#dfe9ff');
+      }
+    };
+  }
+};
+/* ---------- 13. High Dive: hold to spin, land straight ---------- */
+GAMES.dive = {
+  name: 'High Dive', place: 'The rooftop pool', dur: () => 38, unit: 'points', max: 150, curses: ALL,
+  rules: ['Tap to jump. In the air, hold to curl up and spin, let go to stretch out.', 'Hit the water straight, head or feet first. Every half turn is a point, and a clean splash is 2 more.', 'A belly flop is worth nothing. And it hurts.'],
+  bot: (rng) => around(rng, 33, 18),
+  start({ rng, bits, me }) {
+    const back = scene((c) => { const g = c.createLinearGradient(0, 0, 0, 430); g.addColorStop(0, '#2a2450'); g.addColorStop(.55, '#a8445f'); g.addColorStop(1, '#f0a06b'); c.fillStyle = g; c.fillRect(0, 0, W, H); oval(c, 270, 330, 40, 40, '#ffd98a'); for (let i = 0; i < 9; i++) { const h = 60 + (i * 53) % 110, x = i * 42 - 8; c.fillStyle = i % 2 ? '#4a2756' : '#3b2049'; c.fillRect(x, 420 - h, 40, h); for (let k = 0; k < h / 18 - 1; k++) { c.fillStyle = (i + k) % 3 ? '#ffcf6b' : '#5d3560'; c.fillRect(x + 7, 430 - h + k * 18, 8, 9); c.fillRect(x + 24, 430 - h + k * 18, 8, 9); } } c.fillStyle = '#e6a987'; c.fillRect(0, 84, 34, 350); c.fillStyle = '#cf8674'; c.fillRect(24, 84, 10, 350); for (let y = 100; y < 420; y += 16) line(c, [[4, y], [24, y]], '#8c93a3', 3); rr(c, 0, 416, W, 84, 0, '#f7dcb4'); rr(c, 52, 424, 300, 76, 14, '#1d8f9c'); rr(c, 52, 424, 300, 12, 6, '#5fd0d6'); });
+    let mode = 'wait', t0 = 0, x = 84, y = 62, vy = 0, a = 0, tuck = 0, held = false, score = 0, splash = 0, sx = 0, power = 1, flex = 0;
+    const next = () => { mode = 'wait'; x = 84; y = 62; a = 0; tuck = 0; power = .86 + rng() * .5; t0 = 0; };
+    next(); const press = () => { held = true; if (mode === 'wait' && t0 > .25) { mode = 'air'; vy = -250 * power; flex = 1; held = false; beep.thud(); } }, let_ = () => { held = false; };
+    return {
+      get score() { return score; }, down: press, up: let_, key: (k, on) => k === 'space' && (on ? press() : let_()),
+      step(dt) {
+        t0 += dt; splash -= dt; flex *= Math.exp(-5 * dt);
+        if (mode === 'air') { vy += 340 * dt; y += vy * dt; x += 62 * dt; tuck += ((held ? 1 : 0) - tuck) * Math.min(1, dt * 14); a += mix(1, 9.6, tuck) * dt; if (y > 408) { const half = a / Math.PI, off = Math.abs(half - Math.round(half)) * 180, turns = Math.round(half); sx = x; splash = 1; mode = 'out'; t0 = 0; bits.burst(x, 424, '#bfe9f2', off < 50 ? 12 : 30, off < 50 ? 120 : 240); if (off < 16) { score += turns + 2; beep.good(); bits.word('Clean! +' + (turns + 2), clamp(x, 100, 260), 380, '#ffe27a', 28); } else if (off < 42) { score += turns; beep.thud(); bits.word(turns ? '+' + turns : 'Nice step', clamp(x, 100, 260), 380, '#fff', 24); } else { beep.bad(); bits.word('Belly flop', clamp(x, 100, 260), 380, '#ffb3a6', 26); } } }
+        else if (mode === 'out' && t0 > .75) next();
+      },
+      draw(c, t) {
+        back(c); const bend = mode === 'wait' ? 3 + Math.sin(t * 6) * 2 : Math.sin(t0 * 26) * 12 * flex; c.beginPath(); c.moveTo(20, 84); c.quadraticCurveTo(70, 84, 112, 88 + bend); c.strokeStyle = '#1f9e9a'; c.lineWidth = 8; c.lineCap = 'round'; c.stroke(); rr(c, 14, 84, 40, 9, 3, '#3a1630');
+        if (mode !== 'out') { c.save(); c.translate(x, y + (mode === 'wait' ? bend : 0)); c.rotate(a); const k = mix(1, .45, tuck), cl = TEAMS[me.tm ?? 0].c; for (const s of [-1, 1]) { line(c, [[s * 5, 14 * k], [s * 5 + tuck * 13, 32 * k + 2], [s * 5 - tuck * 2, 50 * k]], SK[0], 8); line(c, [[s * 11, -4], [s * (11 + 4 * (1 - tuck)) + tuck * 8, 12], [s * 12 * (1 - tuck) + tuck * 12, 26 * k]], SK[0], 6); } rr(c, -13, -12, 26, 34 * k + 6, 9, cl); rr(c, -13, 2, 26, 5, 2, 'rgba(255,255,255,.5)'); guest(c, me.l, 0, -28 + tuck * 10, 44); c.restore(); }
+        if (splash > 0) { const k = 1 - splash; c.lineWidth = 4 * splash; c.strokeStyle = '#fff'; oval(c, sx, 432, 20 + k * 70, 5 + k * 12); c.stroke(); guest(c, me.l, sx, 424 + Math.max(0, .5 - k) * 60, 40); c.fillStyle = '#1d8f9c'; c.fillRect(52, 440, 300, 50); }
+        if (mode === 'wait') write(c, 'Tap to jump', 230, 62, 20, '#fff'); else if (mode === 'air') write(c, held ? 'Spinning' : 'Hold to spin', 250, 62, 17, held ? '#ffe27a' : '#fff');
+      }
+    };
+  }
+};
+
+/* ---------- 14. Wrong Number: the switchboard ---------- */
+GAMES.calls = {
+  name: 'Wrong Number', place: 'The switchboard', dur: () => 34, unit: 'calls', max: 120, curses: ALL,
+  rules: ['Guests at the bottom ask for a room. Drag a cord from the guest to that room’s socket.', 'Every call you connect is a point. A wrong room costs 1.', 'Nobody waits forever. They hang up.'],
+  bot: (rng) => around(rng, 17, 10),
+  start({ rng, bits }) {
+    const rooms = shuffle([...Array(12).keys()], rng).map((i) => 11 + i * 7 + Math.floor(rng() * 6)), jack = (i) => [54 + i % 4 * 84, 76 + Math.floor(i / 4) * 92], seat = (i) => [66 + i * 114, 442], ports = shuffle([...Array(48).keys()], rng);
+    const back = scene((c) => { c.fillStyle = '#3a2018'; c.fillRect(0, 0, W, H); rr(c, 8, 10, 344, 314, 12, '#7a4a2e'); rr(c, 15, 17, 330, 300, 8, '#2a211f'); for (let i = 0; i < 12; i++) { const [x, y] = jack(i); rr(c, x - 34, y - 38, 68, 26, 5, '#f6e6c4'); write(c, rooms[i], x, y - 24, 20, '#7d1f2b'); oval(c, x, y + 14, 19, 19, '#c9a24a'); oval(c, x, y + 14, 14, 14, '#7c5a1d'); oval(c, x, y + 14, 9, 9, '#0d0807'); } rr(c, 0, 334, W, 166, 0, '#5b3322'); rr(c, 0, 334, W, 8, 0, '#8a5638'); });
+    let n = 0, score = 0, pull = null, done = [], calls = [null, null, null], gap = [0, .7, 1.4], mx = 0, my = 0, age = 0;
+    const call = () => ({ r: Math.floor(rng() * 12), l: ports[n++ % 48], t: 0, d: Math.max(4.2, 8 - age * .09) });
+    return {
+      get score() { return score; },
+      down(x, y) { const i = [0, 1, 2].find((k) => calls[k] && Math.abs(x - seat(k)[0]) < 54 && y > 350); if (i !== undefined) { pull = i; mx = x; my = y; beep.tick(); } }, move(x, y, held) { if (held) { mx = x; my = y; } },
+      up(x, y) { if (pull === null) return; const q = calls[pull], i = pull; pull = null; if (!q) return; const j = [...Array(12).keys()].map((k) => [Math.hypot(jack(k)[0] - x, jack(k)[1] + 6 - y), k]).sort((a, b) => a[0] - b[0])[0]; if (j[0] > 50) return; const [a, b] = jack(j[1]); if (j[1] === q.r) { score++; beep.good(); bits.word('+1', a, b - 10, '#ffe27a', 28); done.push({ i, j: j[1], t: .6 }); } else { if (score) score--; beep.bad(); bits.word('Wrong number', clamp(a, 90, 270), b, '#ffb3a6', 20); } calls[i] = null; gap[i] = .45; },
+      step(dt, t) { age = t; done = done.filter((d) => (d.t -= dt) > 0); for (const i of [0, 1, 2]) { if (calls[i]) { calls[i].t += dt; if (calls[i].t > calls[i].d) { calls[i] = null; gap[i] = .5; if (pull === i) pull = null; bits.word('Hung up', seat(i)[0], 400, '#ffb3a6', 17); beep.thud(); } } else if ((gap[i] -= dt) < 0) { calls[i] = call(); tone(1180, 0, .07, .05, 'square'); tone(1180, .11, .07, .05, 'square'); } } },
+      draw(c, t) {
+        back(c); const cord = (a, b, x, y, f) => { c.beginPath(); c.moveTo(a, b); c.bezierCurveTo(a, b + 50, x, y + 90, x, y); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 9; c.lineCap = 'round'; c.stroke(); c.strokeStyle = f; c.lineWidth = 6; c.stroke(); rr(c, x - 7, y - 16, 14, 26, 4, '#e3b341'); rr(c, x - 3, y - 25, 6, 11, 2, '#fff3c4'); }, C = ['#e4573d', '#1f9e9a', '#e3a021'];
+        for (const i of [0, 1, 2]) { const q = calls[i], [x, y] = seat(i); rr(c, x - 52, 350, 104, 142, 12, q ? '#8a5638' : '#4a2a1c'); if (!q) continue; const left = 1 - q.t / q.d; rr(c, x - 44, 480, 88, 6, 3, '#3a2018'); rr(c, x - 44, 480, 88 * left, 6, 3, left < .3 ? '#ff5b4a' : '#ffe27a'); guest(c, q.l, x + (left < .3 ? Math.sin(t * 40) * 2 : 0), y, 70); rr(c, x - 40, 355, 80, 40, 11, '#fff'); poly(c, [[x - 7, 393], [x + 7, 393], [x, 403]], '#fff'); write(c, rooms[q.r], x, 376, 26, '#7d1f2b'); }
+        for (const d of done) cord(...seat(d.i), jack(d.j)[0], jack(d.j)[1] + 14, C[d.i]); if (pull !== null && calls[pull]) cord(seat(pull)[0], 440, mx, my - 8, C[pull]);
+      }
+    };
+  }
+};
+
+/* ---------- 15. Last Call: fill to the line ---------- */
+const GLASS = [[[-26, 0], [-30, 130]], [[-16, 0], [-48, 120]], [[-34, 0], [-34, 96]], [[-44, 0], [-20, 120]], [[-20, 0], [-24, 158]]]; // half widths: bottom, top and height
+GAMES.pour = {
+  name: 'Last Call', place: 'The bar', dur: () => 32, unit: 'points', max: 150, curses: ALL,
+  rules: ['Hold to pour, let go at the line.', 'Right on it is 3 points, close is 2, near is 1.', 'Every glass fills at its own speed, and too much is a mess.'],
+  bot: (rng) => around(rng, 23, 14),
+  start({ rng, bits }) {
+    const back = scene((c) => { wallpaper(c, '#1d3b40', '#1a363b', 30); for (const y of [92, 176]) { rr(c, 0, y, W, 10, 0, '#8a5638'); c.fillStyle = '#5b3322'; c.fillRect(0, y + 10, W, 4); for (let i = 0; i < 11; i++) { if (Math.abs(i * 34 + 10 - 180) < 40) continue; const h = 40 + (i * 37 + y) % 26, f = ['#8c3f45', '#2f7f5a', '#c98f2c', '#4b4a8f', '#a8552c'][(i + y) % 5], x = i * 34 + 10; rr(c, x - 10, y - h, 20, h, 5, f); rr(c, x - 4, y - h - 16, 8, 20, 2, f); rr(c, x - 10, y - h * .6, 20, 14, 0, '#f6e6c4'); rr(c, x - 7, y - h + 4, 3, h - 10, 1, 'rgba(255,255,255,.35)'); } } glow(c, 180, 120, 200, 'rgba(255,200,120,.35)'); rr(c, 0, 410, W, 90, 0, '#6e3722'); rr(c, 0, 410, W, 12, 0, '#a8633c'); rr(c, 120, 404, 120, 10, 4, '#2b1838'); });
+    const DRINK = ['#f2b632', '#e4573d', '#c95f86', '#7fc96b', '#e88a2c'];
+    let glass, level, on = false, score = 0, wait = 0, n = 0, spill = 0, slide = 0; const fresh = () => { const k = Math.floor(rng() * 5); glass = { k, aim: .42 + rng() * .46, v: .34 + rng() * .36 + Math.min(.25, n * .016), f: DRINK[Math.floor(rng() * 5)] }; level = 0; on = false; n++; slide = 1; }; fresh();
+    const stop = () => { if (!on || wait > 0) return; on = false; const d = Math.abs(level - glass.aim), p = d < .022 ? 3 : d < .055 ? 2 : d < .11 ? 1 : 0; score += p; wait = .6; p > 1 ? beep.good() : p ? beep.tick() : beep.bad(); bits.word(p === 3 ? 'Perfect +3' : p ? '+' + p : level < glass.aim ? 'Too little' : 'Too much', 180, 250, p === 3 ? '#ffe27a' : p ? '#fff' : '#ffb3a6', p === 3 ? 28 : 24); }, pour = () => { if (wait <= 0 && slide < .25) on = true; };
+    return {
+      get score() { return score; }, down: pour, up: stop, key: (k, d) => k === 'space' && (d ? pour() : stop()),
+      step(dt) { slide = Math.max(0, slide - dt * 4); if (wait > 0) { wait -= dt; spill *= Math.exp(-2 * dt); if (wait <= 0) fresh(); return; } if (on) { const [[a], [b]] = GLASS[glass.k], w = mix(-a, -b, level), mid = (-a - b) / 2; level += glass.v * mid / w * dt; if (Math.random() < dt * 9) tone(300 + level * 500, 0, .06, .025); if (level >= 1) { level = 1; on = false; wait = .9; spill = 1; beep.bad(); bits.word('Spilled', 180, 240, '#ffb3a6', 28); bits.burst(180, 290, glass.f, 20, 170); } } },
+      draw(c, t) {
+        back(c); const [[a], [b, h]] = GLASS[glass.k], X = 180 + slide * slide * 260 - (wait > 0 && wait < .2 ? (1 - wait / .2) * 260 : 0), B = 402, half = (k) => mix(-a, -b, k), y = (k) => B - 8 - k * h;
+        rr(c, 166, 0, 28, 150, 6, '#8c93a3'); rr(c, 172, 0, 6, 150, 3, '#dfe4ec'); rr(c, 158, 140, 44, 22, 7, '#e3b341'); rr(c, 173, 160, 14, 24, 4, '#c98f2c'); if (on) { rr(c, 175, 182, 10, y(level) - 180, 4, glass.f); oval(c, 180 + Math.sin(t * 40) * 2, y(level), 15, 4, '#fff8'); }
+        c.save(); c.translate(X, 0); if (spill > .02) oval(c, 0, 408, 80 * Math.min(1, spill + .4), 7, glass.f); poly(c, [[-half(0), y(0)], [half(0), y(0)], [half(level), y(level)], [-half(level), y(level)]], glass.f); if (level > .02) { oval(c, 0, y(level), half(level), 5, '#fff3d6'); for (let i = 0; i < 5; i++) { const k = ((t * .5 + i * .21) % 1) * level; oval(c, Math.sin(i * 9) * half(k) * .6, y(k), 2, 2, 'rgba(255,255,255,.6)'); } }
+        poly(c, [[-half(0) - 5, B], [half(0) + 5, B], [half(0) + 2, B - 9], [-half(0) - 2, B - 9]], 'rgba(210,235,245,.9)'); line(c, [[-half(1) - 2, y(1.03)], [-half(0) - 2, y(0)]], 'rgba(220,240,250,.85)', 4); line(c, [[half(1) + 2, y(1.03)], [half(0) + 2, y(0)]], 'rgba(220,240,250,.85)', 4); line(c, [[-half(.9) * .7, y(.9)], [-half(.3) * .7, y(.3)]], 'rgba(255,255,255,.4)', 4);
+        const ay = y(glass.aim), w = half(glass.aim); c.setLineDash([7, 5]); line(c, [[-w - 4, ay], [w + 4, ay]], '#fff', 3.5); c.setLineDash([]); poly(c, [[w + 10, ay], [w + 27, ay - 10], [w + 27, ay + 10]], '#ff5b4a'); poly(c, [[-w - 10, ay], [-w - 27, ay - 10], [-w - 27, ay + 10]], '#ff5b4a'); c.restore(); write(c, on ? 'Pouring' : 'Hold to pour', 180, 460, 20, '#ffe7b0');
+      }
+    };
+  }
+};
+
+/* ---------- 16. Laundry Day: sort left and right ---------- */
+const SORTS = [['Whites', 'Colors', (o) => !o.f], ['Socks', 'Shirts', (o) => !o.shirt], ['Stripes', 'Plain', (o) => o.st], ['Clean', 'Stained', (o) => !o.dirt]];
+GAMES.wash = {
+  name: 'Laundry Day', place: 'The laundry room', dur: () => 30, unit: 'pieces', max: 200, swaps: true, curses: ['mirror', 'mirror', ...ALL],
+  rules: ['Swipe each piece into the left or right basket, or tap that side.', 'Read the signs: what goes where keeps changing.', 'A wrong basket costs 2.'],
+  bot: (rng) => around(rng, 24, 16),
+  start({ rng, bits }) {
+    const C = ['#d8392f', '#2f7fc1', '#2f9e5e', '#8f5ab8', '#e38a21'], back = scene((c) => { c.fillStyle = '#8fc0c5'; c.fillRect(0, 0, W, H); for (let y = 0; y < 18; y++) for (let x = -1; x < 9; x++) { rr(c, x * 42 - 8 + (y % 2) * 21, y * 28, 40, 26, 3, (x * 3 + y) % 5 ? '#b9dfe0' : '#a6d2d6'); } for (const x of [92, 268]) { rr(c, x - 62, 80, 124, 148, 12, '#f4f6f8'); rr(c, x - 62, 80, 124, 26, 12, '#d5dbe3'); oval(c, x, 162, 46, 46, '#9aa3b5'); oval(c, x, 162, 37, 37, '#24506a'); oval(c, x - 8, 152, 20, 16, '#3f7c9a'); oval(c, x + 44, 93, 6, 6, '#e4573d'); } rr(c, 0, 400, W, 100, 0, '#5d7f8a'); });
+    const item = (c, o, s) => { const A = o.f || '#ffffff', E2 = o.f ? 'rgba(0,0,0,.25)' : '#b6c0cf', S = o.f ? '#fff' : '#8fa3bd'; c.save(); c.scale(s, s); c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); if (o.shirt) { for (const [i, p] of [[-22, -50], [-58, -30], [-46, -2], [-32, -10], [-32, 52], [32, 52], [32, -10], [46, -2], [58, -30], [22, -50]].entries()) i ? c.lineTo(...p) : c.moveTo(...p); c.quadraticCurveTo(0, -30, -22, -50); } else { c.moveTo(-26, -54); c.lineTo(16, -54); c.lineTo(16, 10); c.quadraticCurveTo(20, 22, 44, 28); c.quadraticCurveTo(60, 50, 34, 54); c.lineTo(-6, 52); c.quadraticCurveTo(-28, 44, -26, 20); c.closePath(); } c.fillStyle = A; c.fill(); c.save(); c.clip(); if (o.st) { c.fillStyle = S; for (let y = -46; y < 56; y += 20) c.fillRect(-60, y, 120, 8); } if (o.dirt) for (const [x, y, r] of [[-6, 6, 15], [9, 16, 10], [-16, 18, 7], [6, -6, 6]]) oval(c, x, y, r, r * .85, '#6b4522'); c.restore(); c.strokeStyle = E2; c.stroke(); c.restore(); };
+    let sort = 0, left = 8, now, score = 0, gone = [], ice = 0, flash = 0, px = null, dx = 0, turned = false; const make = () => ({ f: rng() < .5 ? null : C[Math.floor(rng() * 5)], shirt: rng() < .5, st: rng() < .5, dirt: rng() < .35 }), names = () => { const [a, b] = SORTS[sort]; return turned ? [b, a] : [a, b]; }; now = make();
+    const go = (s) => { dx = 0; if (ice > 0) return; const l = SORTS[sort][2](now) !== turned, ok = (s < 0) === l; gone.push({ o: now, s, t: 0 }); if (ok) { score++; tone(520 + (score % 8) * 40, 0, .07, .07, 'triangle'); bits.word('+1', 180 + s * 110, 400, '#ffe27a'); } else { const d = Math.min(2, score); score -= d; ice = .6; beep.bad(); bits.word(d ? '-' + d : 'Wrong', 180 + s * 110, 400, '#ffb3a6', 26); } now = make(); if (--left === 0) { left = 6 + Math.floor(rng() * 4); const was = sort; sort = Math.floor(rng() * 4); turned = rng() < .5 ? !turned : turned; if (was === sort) turned = !turned; flash = 1; ice = Math.max(ice, .35); beep.go(); } };
+    return {
+      get score() { return score; }, down: (x) => { px = x; dx = 0; }, move: (x, y, held) => { if (held && px !== null) dx = x - px; }, up: (x) => { if (px === null) return; const d = x - px; px = null; go(Math.abs(d) > 22 ? Math.sign(d) : x < 180 ? -1 : 1); }, key: (k, on) => on && (k === 'left' ? go(-1) : k === 'right' && go(1)),
+      step(dt) { ice -= dt; flash -= dt * .8; for (const g of gone) g.t += dt * 4; gone = gone.filter((g) => g.t < 1); },
+      draw(c, t) {
+        back(c); const [a, b] = names(); for (const [s, n] of [[-1, a], [1, b]]) { const x = 180 + s * 94; poly(c, [[x - 76, 410], [x + 76, 410], [x + 62, 494], [x - 62, 494]], '#d9a860'); for (let i = 0; i < 4; i++) line(c, [[x - 72 + i * 4, 424 + i * 19], [x + 72 - i * 4, 424 + i * 19]], '#b5823c', 3); rr(c, x - 80, 402, 160, 14, 7, '#e8c080'); rr(c, x - 82, 18, 164, 50, 12, flash > 0 && Math.sin(t * 26) > 0 ? '#ffe27a' : '#2b1838'); write(c, n, x, 44, 23, flash > 0 && Math.sin(t * 26) > 0 ? '#2b1838' : '#fff'); poly(c, [[x + s * 2 - 10, 56 + 14], [x + s * 2 + 10, 70], [x + s * 2, 80]], '#2b1838'); }
+        for (const g of gone) { c.save(); c.translate(180 + g.s * 94 * g.t, 300 + g.t * 110 - Math.sin(g.t * 3) * 50); c.rotate(g.s * g.t * 2); item(c, g.o, 1.15 * (1 - g.t * .5)); c.restore(); } c.save(); c.translate(180 + dx * .6, 306 + Math.sin(t * 5) * 3); c.rotate(dx * .003); c.globalAlpha = ice > 0 ? .45 : 1; oval(c, 0, 74, 46, 7, 'rgba(20,30,60,.25)'); item(c, now, 1.25); c.restore(); c.globalAlpha = 1;
+      }
+    };
+  }
+};
+
+/* ---------- 17. Balcony Bounce: up the front of the hotel ---------- */
+GAMES.bounce = {
+  name: 'Balcony Bounce', place: 'The front wall', dur: () => 36, unit: 'floors', max: 200, swaps: true, curses: ['mirror', 'mirror', ...ALL],
+  rules: ['You bounce by yourself. Slide your finger left and right to land on the awnings.', 'Every new floor is a point. Gold awnings throw you higher.', 'If you fall, you start again from a little lower.'],
+  bot: (rng) => around(rng, 42, 24),
+  start({ rng, bits, me }) {
+    const tile = scene((c) => { c.fillStyle = '#e6a987'; c.fillRect(0, 0, W, 240); for (let y = 0; y < 2; y++) { c.fillStyle = '#d99a7c'; c.fillRect(0, y * 120 + 112, W, 5); for (const x of [50, 180, 310]) { rr(c, x - 25, y * 120 + 24, 50, 64, 4, '#8c3f45'); rr(c, x - 20, y * 120 + 29, 40, 54, 2, (x / 10 + y) % 2 ? '#ffcf6b' : '#1c3a4c'); c.fillStyle = '#8c3f45'; c.fillRect(x - 1, y * 120 + 29, 2, 54); } } }, W, 240);
+    const pads = [{ x: 180, y: 0, w: 200 }]; let top = 0, x = 180, to = 180, y = 60, vy = 400, cam = 0, score = 0, last = null, out = 0, keys = 0, squash = 0, safe = pads[0], fallen = 0; // y grows upward here
+    const more = () => { while (top < cam + 760) { const k = pads.length, lvl = Math.min(1, k / 60); top += 52 + rng() * (26 + lvl * 26); pads.push({ x: 45 + rng() * 270, y: top, w: 92 - lvl * 34, v: k > 6 && rng() < .2 + lvl * .25 ? (rng() < .5 ? -1 : 1) * (40 + lvl * 50) : 0, gold: k > 3 && rng() < .1, k }); } }; more();
+    return {
+      get score() { return score; }, down: (px) => { last = px; }, move: (px) => { to = clamp(to + (px - (last ?? px)) * 1.5, 14, 346); last = px; }, key: (k, on) => { if (k === 'left' || k === 'right') keys = on ? (k === 'left' ? -1 : 1) : 0; },
+      step(dt) {
+        for (const p of pads) if (p.v) { p.x += p.v * dt; if (p.x < 45 || p.x > 315) p.v = -p.v * 1; p.x = clamp(p.x, 45, 315); } squash *= Math.exp(-8 * dt);
+        if (out > 0) { out -= dt; if (out <= 0) { x = to = safe.x; y = safe.y + 30; vy = 420; } return; }
+        if (keys) to = clamp(to + keys * 430 * dt, 14, 346); x += (to - x) * Math.min(1, dt * 16); const old = y; vy -= 900 * dt; y += vy * dt;
+        if (vy < 0) for (const p of pads) if (old >= p.y && y < p.y && Math.abs(x - p.x) < p.w / 2 + 11) { y = p.y; vy = p.gold ? 720 : 430; squash = 1; p.hit = .2; if (p.gold) { beep.good(); bits.burst(x, 470 - (y - cam), '#ffe27a', 10); } else tone(260 + (p.k || 0) % 12 * 22, 0, .1, .08, 'triangle', 420); safe = p; const f = Math.floor(p.y / 60); if (f > score) { bits.word('+' + (f - score), x, 440 - (y - cam), '#ffe27a'); score = f; } break; }
+        const aim = y - 190; if (aim > cam) cam += (aim - cam) * Math.min(1, dt * 7); more();
+        if (y < cam - 46) { out = 1; beep.bad(); bits.word('Whoops', clamp(x, 70, 290), 440, '#ffb3a6', 30); safe = pads.filter((p) => p.y >= cam + 20 && !p.v)[0] || pads.find((p) => p.y > cam); }
+      },
+      draw(c, t) {
+        const s = cam % 240; for (let i = -1; i < 3; i++) tile(c, 0, s + i * 240); const Y = (q) => 470 - (q - cam);
+        for (const p of pads) { const py = Y(p.y); if (py < -30 || py > 530) continue; const w = p.w, d = p.hit > 0 ? 5 : 0; if (p.hit) p.hit -= .016; rr(c, p.x - w / 2 + 3, py + 6, w, 16, 4, 'rgba(70,20,40,.25)'); const n = 6; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#fff6e2' : p.gold ? '#f0ac1f' : p.v ? '#7a6bd1' : '#1f9e9a'; c.beginPath(); c.moveTo(p.x - w / 2 + i * w / n, py + d); c.lineTo(p.x - w / 2 + (i + 1) * w / n, py + d); c.lineTo(p.x - w / 2 + (i + 1) * w / n, py + 13 + d); c.arc(p.x - w / 2 + (i + .5) * w / n, py + 13 + d, w / n / 2, 0, Math.PI); c.closePath(); c.fill(); } rr(c, p.x - w / 2 - 2, py - 3 + d, w + 4, 6, 3, p.gold ? '#ffe27a' : '#3a1630'); }
+        if (out <= 0) { c.save(); c.translate(x, Y(y)); c.scale(1 + squash * .22, 1 - squash * .25); c.rotate((to - x) * .006); guest(c, me.l, 0, -27, 58); c.restore(); }
+      }
+    };
+  }
+};
+
+/* ---------- 18. Exact Change ---------- */
+GAMES.change = {
+  name: 'Exact Change', place: 'The gift shop', dur: () => 40, unit: 'points', max: 150, curses: ALL,
+  rules: ['Tap the bills that add up to exactly the price. Tap again to put one back.', 'Easy prices are 2 points, harder ones 3.', 'Stuck? Skip it. It costs you nothing but time.'],
+  bot: (rng) => around(rng, 12, 9),
+  start({ rng, bits }) {
+    const SHOP = ['Snow globe', 'Rubber duck', 'Ugly postcard', 'Hotel bathrobe', 'Tiny Eiffel Tower', 'Left sock', 'Seashell lamp', 'Used sunscreen', 'Lobster hat', 'Framed napkin'], F = ['#5b8f4e', '#3f7f9e', '#b0683a', '#84589c', '#b5475f', '#3f8f86'], at = (i) => [66 + i % 3 * 114, 290 + Math.floor(i / 3) * 84];
+    const back = scene((c) => { wallpaper(c, '#f0c9a4', '#ecc198', 20); rr(c, 0, 70, W, 8, 0, '#8a5638'); rr(c, 0, 226, W, 274, 0, '#6e3722'); rr(c, 0, 226, W, 12, 0, '#a8633c'); for (let i = 0; i < 8; i++) { const x = 22 + i * 46; if (i % 3 === 0) { oval(c, x, 52, 16, 16, '#9fd3e0'); rr(c, x - 13, 62, 26, 9, 3, '#7d2f43'); poly(c, [[x - 6, 60], [x, 44], [x + 6, 60]], '#2f7f5a'); } else if (i % 3 === 1) { oval(c, x, 60, 13, 10, '#ffd23c'); oval(c, x + 7, 47, 8, 8, '#ffd23c'); poly(c, [[x + 13, 46], [x + 22, 49], [x + 13, 51]], '#e8862c'); oval(c, x + 9, 45, 1.5, 1.5, '#111'); } else { rr(c, x - 12, 40, 24, 30, 3, '#fff'); rr(c, x - 9, 43, 18, 14, 1, '#1f9e9a'); rr(c, x - 9, 57, 18, 5, 0, '#f2c14b'); } } });
+    let n = 0, want, cards, on, score = 0, wait = 0, pts = 2; const fresh = () => { const hard = n > 2 ? Math.min(.75, n * .07) : 0, many = rng() < hard ? 4 : n > 1 ? 3 : 2; cards = []; while (cards.length < 6) { const v = 1 + Math.floor(rng() * (n < 2 ? 12 : 19)); if (!cards.includes(v)) cards.push(v); } want = cards.slice(0, many).reduce((a, b) => a + b, 0); pts = many > 3 ? 3 : 2; cards = shuffle(cards, rng); on = new Set(); n++; }; fresh(); const sum = () => [...on].reduce((a, i) => a + cards[i], 0);
+    return {
+      get score() { return score; }, step(dt) { if (wait > 0 && (wait -= dt) <= 0) fresh(); },
+      down(x, y) { if (wait > 0) return; if (y > 448 && Math.abs(x - 180) < 70) { beep.tick(); fresh(); return; } const i = cards.findIndex((_, k) => Math.abs(x - at(k)[0]) < 55 && Math.abs(y - at(k)[1]) < 40); if (i < 0) return; on.has(i) ? on.delete(i) : on.add(i); beep.tick(); if (sum() === want) { score += pts; wait = .4; beep.good(); bits.word('+' + pts, 180, 250, '#ffe27a', 36); bits.burst(180, 180, '#ffe27a', 12); } },
+      draw(c) {
+        back(c); rr(c, 52, 94, 256, 118, 10, '#fffaf0'); rr(c, 52, 94, 256, 30, 10, '#b3202f'); write(c, SHOP[(n * 3) % 10], 180, 110, 16, '#fff', { font: 'Figtree', weight: 800 }); write(c, '$' + want, 180, 154, 46, '#2b1838'); const s = sum(); write(c, s > want ? `$${s} is too much` : `You have $${s}`, 180, 194, 18, s > want ? '#c8321f' : '#5a4a68', { font: 'Figtree', weight: 800 });
+        cards.forEach((v, i) => { const [x, y0] = at(i), y = y0 - (on.has(i) ? 7 : 0); rr(c, x - 51, y0 - 32, 102, 70, 8, 'rgba(20,0,20,.35)'); rr(c, x - 51, y - 35, 102, 68, 8, on.has(i) ? '#ffe27a' : '#e9f0df'); rr(c, x - 46, y - 30, 92, 58, 5, F[i]); oval(c, x, y - 1, 25, 25, on.has(i) ? '#ffe27a' : '#e9f0df'); write(c, v, x, y, 25, F[i]); for (const q of [-1, 1]) write(c, '$', x + q * 36, y - q * 17, 12, '#fff'); }); rr(c, 112, 456, 136, 36, 18, '#2b1838'); write(c, 'Skip', 180, 475, 17, '#ffe7b0');
+      }
+    };
+  }
+};
+
+/* ---------- 19. Conga Line ---------- */
+GAMES.conga = {
+  name: 'Conga Line', place: 'The dance floor', dur: () => 36, unit: 'dancers', max: 120, curses: ALL,
+  rules: ['You lead the conga. Hold or slide your finger where you want to go.', 'Dance past the guests and they join the line. Every dancer is a point.', 'Don’t run into your own line: you lose the last 4.'],
+  bot: (rng) => around(rng, 24, 14),
+  start({ rng, bits, me }) {
+    const back = scene((c) => { c.fillStyle = '#1b1038'; c.fillRect(0, 0, W, H); for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) { const v = (x * 5 + y * 3) % 7; rr(c, x * 45 + 1, y * 50 + 1, 43, 48, 4, ['#3d1f63', '#4a2472', '#2f2a72', '#5b2468', '#35205a', '#44306f', '#3a1c58'][v]); } glow(c, 180, 250, 260, 'rgba(255,120,180,.28)'); });
+    const ports = shuffle([...Array(48).keys()].filter((l) => l !== me.l), rng), path = [], GAP = 27; let x = 180, y = 380, a = -Math.PI / 2, to = null, line_ = [], free = [], n = 0, safe = 0, key = null, lights = 0;
+    const put = () => { let p; for (let k = 0; k < 30; k++) { p = { x: 34 + rng() * 292, y: 40 + rng() * 420, l: ports[n % ports.length], w: rng() * 6 }; if (Math.hypot(p.x - x, p.y - y) > 90) break; } n++; free.push(p); }; put(); put(); put();
+    const spot = (i) => path[Math.min(path.length - 1, Math.round((i + 1) * GAP / 2))] || { x, y };
+    return {
+      get score() { return line_.length; }, down: (px, py) => { to = [px, py]; }, move: (px, py) => { to = [px, py]; }, key: (k, on) => { if (on) { key = { left: Math.PI, right: 0, up: -Math.PI / 2, down: Math.PI / 2 }[k] ?? key; to = null; } },
+      step(dt, t) {
+        lights = t; safe -= dt; const v = 118 + Math.min(70, t * 1.5 + line_.length); let w = a; if (to) { if (Math.hypot(to[0] - x, to[1] - y) > 12) w = Math.atan2(to[1] - y, to[0] - x); } else if (key !== null) w = key; let d = Math.atan2(Math.sin(w - a), Math.cos(w - a)); a += clamp(d, -5.4 * dt, 5.4 * dt); let nx = x + Math.cos(a) * v * dt, ny = y + Math.sin(a) * v * dt; if (nx < 20 || nx > 340) { a = Math.PI - a; nx = clamp(nx, 20, 340); } if (ny < 24 || ny > 476) { a = -a; ny = clamp(ny, 24, 476); }
+        let left = Math.hypot(nx - x, ny - y); while (left > 0) { const l = path[0] || { x, y }, q = Math.hypot(nx - l.x, ny - l.y); if (q < 2) break; path.unshift({ x: l.x + (nx - l.x) / q * 2, y: l.y + (ny - l.y) / q * 2 }); left -= 2; } path.length = Math.min(path.length, (line_.length + 3) * GAP); x = nx; y = ny;
+        const g = free.findIndex((p) => Math.hypot(p.x - x, p.y - y) < 32); if (g >= 0) { const p = free.splice(g, 1)[0]; line_.push(p.l); tone(440 + line_.length % 8 * 55, 0, .12, .09, 'triangle'); bits.word('+1', p.x, p.y - 20, '#ffe27a'); put(); if (free.length < 4 && line_.length % 6 === 0) put(); }
+        if (safe <= 0) for (let i = 2; i < line_.length; i++) { const s = spot(i); if (Math.hypot(s.x - x, s.y - y) < 18) { const k = Math.min(4, line_.length); line_.length -= k; safe = 1.5; beep.bad(); bits.word('-' + k, x, y - 24, '#ffb3a6', 32); break; } }
+      },
+      draw(c, t) {
+        back(c); for (let i = 0; i < 5; i++) { const q = Math.floor(t * 2 + i * 7); c.globalAlpha = .28; rr(c, (q * 3 + i) % 8 * 45 + 1, (q * 7 + i * 3) % 10 * 50 + 1, 43, 48, 4, ['#ff5b9a', '#35d0c5', '#ffc94f'][i % 3]); } c.globalAlpha = 1;
+        for (const p of free) { const k = Math.abs(Math.sin(t * 5 + p.w)) * 5; c.globalAlpha = .9; c.lineWidth = 3; c.strokeStyle = '#ffe27a'; oval(c, p.x, p.y + 4, 24, 24); c.stroke(); c.globalAlpha = 1; oval(c, p.x, p.y + 22, 15, 4, 'rgba(0,0,20,.4)'); guest(c, p.l, p.x, p.y - k, 40); }
+        for (let i = line_.length - 1; i >= 0; i--) { const s = spot(i); oval(c, s.x, s.y + 17, 13, 4, 'rgba(0,0,20,.4)'); guest(c, line_[i], s.x, s.y - Math.abs(Math.sin(t * 9 - i * .7)) * 5, 35); }
+        if (safe > 0 && Math.sin(t * 40) > 0) c.globalAlpha = .4; oval(c, x, y + 24, 20, 5, 'rgba(0,0,20,.45)'); guest(c, me.l, x, y - Math.abs(Math.sin(t * 9)) * 5, 52); c.globalAlpha = 1; if (to) { c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.35)'; oval(c, to[0], to[1], 10, 10); c.stroke(); }
+      }
+    };
+  }
+};
+
+/* ---------- 20. Majority Rules: think like everybody else ---------- */
+const POLL = [['Best thing at the breakfast buffet?', 'Pancakes', 'Bacon', 'Waffles', 'Fruit'], ['What do guests steal the most?', 'Towels', 'Shampoo', 'Bathrobes', 'Pens'], ['Worst neighbor to have?', 'A snorer', 'A crying baby', 'A drummer', 'Newlyweds'], ['First thing you do in a hotel room?', 'Jump on the bed', 'Check the view', 'Check the bathroom', 'Find the wifi'], ['Worst thing to find in the pool?', 'A bandage', 'A shark', 'Your ex', 'Hair'], ['Best place for a nap?', 'The beach', 'The couch', 'The plane', 'The bathtub'], ['Which animal would run the best hotel?', 'Cat', 'Dog', 'Penguin', 'Horse'], ['Best pizza topping?', 'Pepperoni', 'Mushrooms', 'Pineapple', 'Extra cheese'], ['What do you always forget to pack?', 'Toothbrush', 'Charger', 'Socks', 'Sunscreen'], ['Worst job in the hotel?', 'Toilet cleaner', 'Night shift', 'Lifeguard', 'Manager'], ['Which superpower?', 'Flying', 'Invisible', 'Time travel', 'Mind reading'], ['What goes best with coffee?', 'Cake', 'Silence', 'A cookie', 'More coffee'], ['Best seat on a plane?', 'Window', 'Aisle', 'Middle', 'The pilot’s'], ['What’s under the hotel bed?', 'Dust', 'A monster', 'One sock', 'Money'], ['Best ice cream flavor?', 'Chocolate', 'Vanilla', 'Strawberry', 'Mint'], ['Who would win a fight?', 'A bear', 'A gorilla', 'A crocodile', 'Grandma'], ['What time is checkout, really?', '10', '11', 'Noon', 'Never'], ['Best way to get to the lobby?', 'Elevator', 'Stairs', 'Slide', 'Window'], ['What ruins a vacation fastest?', 'Rain', 'Sunburn', 'Family', 'Food poisoning'], ['Pick a room number', '7', '13', '69', '217'], ['Best midnight snack?', 'Cold pizza', 'Cereal', 'Cheese', 'Chips'], ['What do you do with the tiny soap?', 'Use it', 'Take it', 'Eat it', 'Ignore it'], ['Worst karaoke song?', 'A sad one', 'A rap', 'A love song', 'The national anthem'], ['Where would you hide from the manager?', 'Closet', 'Under the bed', 'Behind a plant', 'In the pool'], ['Best season for a trip?', 'Spring', 'Summer', 'Fall', 'Winter'], ['What’s the scariest sound at night?', 'Footsteps', 'A mosquito', 'Scratching', 'Laughing']];
+const pollOf = (g) => shuffle([...Array(POLL.length).keys()], rngOf(seedFor(g, 310))).slice(0, 5), votes = (p) => { const a = (p.pk || '').split('.'); return [0, 1, 2, 3, 4].map((k) => /^[0-3]$/.test(a[k] || '') ? +a[k] : -1); };
+const agree = (g, p, k) => { const v = votes(p)[k], o = inGame(g).filter((q) => q.i !== p.i); return v < 0 || !o.length ? 0 : Math.round(10 * o.filter((q) => votes(q)[k] === v).length / o.length); };
+GAMES.poll = {
+  name: 'Majority Rules', place: 'The breakfast room', dur: (n) => Math.round(28 + waitFor(n) + 15), unit: 'points', max: 50, curses: ['flip', 'tiny', 'steam', 'quake', 'cards', 'gull', 'late'],
+  rules: ['Five questions. Don’t pick what you think, pick what most guests will pick.', 'The more guests who picked the same as you, the more points: up to 10 each.', 'You have 28 seconds for all five.'],
+  bot: () => 0, picks: (rng) => [0, 1, 2, 3, 4].map(() => Math.floor(rng() ** 1.8 * 4)).join('.'), judge: (g, p) => [0, 1, 2, 3, 4].reduce((a, k) => a + agree(g, p, k), 0),
+  start(env) {
+    const { bits } = env, Q = pollOf(env.g), my = [-1, -1, -1, -1, -1], R = 28 + waitFor(env.g.n), C = ['#e4573d', '#1f9e9a', '#e3a021', '#7a6bd1']; let q = 0, now = 0, shown = -1, score = 0;
+    const back = scene((c) => { for (let y = 0; y < 13; y++) for (let x = 0; x < 9; x++) { c.fillStyle = (x + y) % 2 ? '#f6e2c0' : '#f2d8ae'; c.fillRect(x * 40, y * 40, 40, 40); } oval(c, 40, 470, 54, 54, '#fff'); oval(c, 40, 470, 38, 38, '#e9eef2'); oval(c, 30, 464, 18, 15, '#fffdf7'); oval(c, 30, 464, 8, 8, '#f6b52c'); oval(c, 330, 30, 40, 40, '#fff'); oval(c, 330, 30, 27, 27, '#6b3f24'); });
+    const wrap = (c, s, y, size) => { c.font = `${size}px Title,Figtree,sans-serif`; const l = ['']; for (const w of s.split(' ')) { const n = (l.at(-1) + ' ' + w).trim(); if (c.measureText(n).width > 300 && l.at(-1)) l.push(w); else l[l.length - 1] = n; } l.forEach((w, i) => write(c, w, 180, y + (i - (l.length - 1) / 2) * size * 1.12, size, '#5a1832')); };
+    return {
+      get score() { return score; }, down(x, y) { if (now > 28) return; const i = Math.floor((y - 190) / 64); if (i < 0 || i > 3 || y > 446) { const k = Math.floor((x - 80) / 40); if (y > 452 && k >= 0 && k < 5) { q = k; beep.tick(); } return; } my[q] = i; beep.thud(); env.pick(my.map((v) => v < 0 ? 'x' : v).join('.')); const e = my.indexOf(-1); if (e >= 0) q = e; },
+      step(dt, t) { now = t; if (t > R) { const k = Math.min(4, Math.floor((t - R) / 3)); q = k; if (k !== shown) { shown = k; const me = { ...env.player(), pk: my.map((v) => v < 0 ? 'x' : v).join('.') }, got = agree({ ...env.g, p: env.g.p.map((p) => p.i === me.i ? me : p) }, me, k); score += got; if (my[k] >= 0) bits.word('+' + got, 300, 214 + my[k] * 64, '#ffe27a', 32); got > 4 ? beep.good() : beep.thud(); } } },
+      draw(c, t) {
+        back(c); const open = t > R, o = POLL[Q[q]], all = inGame(env.g), me = env.player(); rr(c, 14, 76, 332, 98, 14, '#fffaf0'); wrap(c, o[0], 126, 22); write(c, open ? `${score} points` : t > 28 ? 'Counting the votes...' : `Question ${q + 1} of 5`, 180, 32, 19, '#5a1832'); if (t <= 28) write(c, Math.ceil(28 - t), 180, 58, 20, '#c8321f');
+        for (let i = 0; i < 4; i++) { const y = 190 + i * 64, mine = my[q] === i; rr(c, 18, y + 4, 324, 56, 12, 'rgba(90,30,30,.25)'); rr(c, 18, y, 324, 56, 12, mine ? '#2b1838' : C[i]); if (mine) { c.lineWidth = 4; c.strokeStyle = C[i]; c.stroke(); } if (!open) write(c, o[i + 1], 180, y + 29, 20, '#fff', { font: 'Figtree', weight: 800 }); else { const l = all.filter((p) => (p.i === me.i ? my[q] : votes(p)[q]) === i); write(c, o[i + 1], 32, y + 17, 16, '#fff', { font: 'Figtree', weight: 800, align: 'left' }); l.slice(0, 9).forEach((p, k) => guest(c, p.l, 42 + k * 26, y + 40, 29)); write(c, l.length, 316, y + 29, 24, '#fff'); } }
+        for (let k = 0; k < 5; k++) { oval(c, 100 + k * 40, 474, 16, 16, k === q ? '#5a1832' : my[k] >= 0 ? '#1f9e9a' : '#fff'); write(c, k + 1, 100 + k * 40, 475, 15, k === q || my[k] >= 0 ? '#fff' : '#5a1832'); }
       }
     };
   }

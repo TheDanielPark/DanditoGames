@@ -31,6 +31,7 @@ function put(el, html, kind) {
 const G = () => room?.g, me = () => room?.me, who = (i) => G().p.find((p) => p.i === i), mine = (k) => Array.isArray(room.mine[k]) && room.mine[k][0] === G().r ? room.mine[k][1] : undefined;
 const game = (g = G()) => GAMES[g.list[g.r]], boss = () => { const g = G(), b = g.p.find((p) => p.i === g.boss); return g.boss === room.id || !b?.a; };
 const cmd = (...c) => room.set({ cmd: [(room.mine.cmd?.[0] || 0) + 1, ...c] }), first = (i) => i === room.id ? 'You' : esc(who(i)?.n || 'Somebody');
+const mins = (n) => Math.round(n * 1.5), people = (l) => l.filter((p) => !p.b), nm = (p) => `${esc(p.n)}${p.b ? ' <span class="bot">Bot</span>' : ''}`;
 const rich = (g) => [...g.p].sort((a, b) => b.m - a.m || a.s - b.s), rank = (g, p) => g.p.filter((q) => q.m > p.m).length + 1;
 
 function enter(code, { id = newId(), record, v = 0, g = null } = {}) {
@@ -65,19 +66,20 @@ const SCREEN = {
   },
   wait() { const t = room.heardHost ? 'Checking you in...' : Date.now() - room.born > 9000 ? 'Nobody answers at that code. Is it right, and is the game still open?' : 'Ringing the front desk...'; return [`<div class="mid"><h2>${room.code}</h2><p>${t}</p>${b('leave', 'Back', 'plain')}</div>`, 'wait']; },
   lobby(g) {
-    const on = g.p.filter((p) => p.a).length, can = boss();
-    return [`<div class="code"><p>Room code</p><strong>${room.code === 'SOLO' ? 'SOLO' : room.code}</strong>${room.code === 'SOLO' ? '' : b('invite', 'Send the invite link', 'alt')}</div>
-      <h2>How many games?</h2><div class="pick">${ROUNDS.map((n) => `<button data-do="of" data-v="${n}" aria-pressed="${g.of === n}" ${can ? '' : 'disabled'}>${n}<small>about ${Math.round(n * 1.5)} min</small></button>`).join('')}</div>
+    const on = g.p.filter((p) => p.a).length, can = boss(), bots = g.p.filter((p) => p.b).length, solo = room.code === 'SOLO';
+    return [`${solo ? '<h2>You against the bots</h2>' : `<div class="code"><p>Room code<strong>${room.code}</strong></p>${b('invite', 'Send the invite link', 'alt')}</div>`}
+      <section class="box"><h2>How long do you want to play?</h2><div class="pick">${ROUNDS.map((n) => `<button data-do="of" data-v="${n}" aria-pressed="${g.of === n}" ${can ? '' : 'disabled'}>${n} games<small>about ${mins(n)} min</small></button>`).join('')}</div></section>
+      <section class="box row"><div><h2>Bots</h2><p>Pretend guests that play along</p></div><div class="step"><button data-do="bots" data-v="-1" aria-label="One bot less" ${can && bots ? '' : 'disabled'}>−</button><b>${bots}</b><button data-do="bots" data-v="1" aria-label="One bot more" ${can && g.p.length < CAP ? '' : 'disabled'}>+</button></div></section>
       <h2>Guest book <small>${g.p.length} of ${CAP}</small></h2>
-      <ul class="book">${g.p.map((p) => `<li class="${p.a ? '' : 'off'} ${p.i === room.id ? 'me' : ''}">${pic(p.l)}<b>${esc(p.n)}</b>${p.i === room.id ? '<button class="mini" data-do="look">Change</button>' : can && !p.b ? `<button class="mini" data-do="out" data-v="${p.i}" aria-label="Remove ${esc(p.n)}">Remove</button>` : ''}</li>`).join('')}</ul>`, 'lobby',
-      can ? `${b('start', on < LEAST ? `Waiting for ${LEAST - on} more` : 'Start the game', on < LEAST ? 'off' : '')}` : `<p class="hint">${esc(g.p.find((p) => p.i === g.boss)?.n || 'The host')} starts the game</p>`];
+      <ul class="book">${[...g.p].sort((x, y) => (x.b || 0) - (y.b || 0)).map((p) => `<li class="${p.a ? '' : 'off'} ${p.i === room.id ? 'me' : ''}">${pic(p.l)}<b>${nm(p)}</b>${p.i === room.id ? '<button class="mini" data-do="look">Change</button>' : can && !p.b ? `<button class="mini" data-do="out" data-v="${p.i}" aria-label="Remove ${esc(p.n)}">Remove</button>` : ''}</li>`).join('')}</ul>`, 'lobby',
+      can ? `${b('start', on < LEAST ? `Waiting for ${LEAST - on} more` : 'Start the game', on < LEAST ? 'off' : '')}<p class="hint">${on < LEAST ? 'Or add bots to fill up' : `${g.of} games, about ${mins(g.of)} minutes`}</p>` : `<p class="hint">${esc(g.p.find((p) => p.i === g.boss)?.n || 'The host')} starts the game: ${g.of} games, about ${mins(g.of)} minutes</p>`];
   },
   intro(g) {
-    const p = me(), x = game(g), mates = inGame(g).filter((q) => q.tm === p.tm), curse = myCurse(), wait = g.p.filter((q) => q.tm !== null && q.a && !q.r && q.i !== room.id), ready = mine('rd') !== undefined || room.mine.rd === g.r, known = seen.has(g.list[g.r]), n = inGame(g).filter((q) => q.a);
+    const p = me(), x = game(g), mates = inGame(g).filter((q) => q.tm === p.tm), curse = myCurse(), wait = g.p.filter((q) => q.tm !== null && q.a && !q.b && !q.r && q.i !== room.id), ready = mine('rd') !== undefined || room.mine.rd === g.r, known = seen.has(g.list[g.r]), n = people(inGame(g)).filter((q) => q.a);
     if (p.tm === null) return late(g);
     return [`<p class="eyebrow">Game ${g.r + 1} of ${g.of}${g.r === g.of - 1 ? ', double money' : ''}</p><h2 class="huge">${x.name}</h2><p class="place">${x.place}</p>
       ${curse ? `<div class="sabo"><b>You got sabotaged: ${CURSES[curse].name}</b><span>${CURSES[curse].text}</span></div>` : ''}
-      <section class="team" style="--t:${TEAMS[p.tm].c};--d:${TEAMS[p.tm].d}"><h3>Team ${TEAMS[p.tm].name}</h3><div class="faces${mates.length > 6 ? ' many' : ''}">${mates.map((q) => `<span class="${q.a ? '' : 'off'}">${pic(q.l, p.tm)}<b>${q.i === room.id ? 'You' : esc(q.n)}</b></span>`).join('')}</div></section>
+      <section class="team" style="--t:${TEAMS[p.tm].c};--d:${TEAMS[p.tm].d}"><h3>Team ${TEAMS[p.tm].name}</h3><div class="faces${mates.length > 6 ? ' many' : ''}">${mates.map((q) => `<span class="${q.a ? '' : 'off'}">${pic(q.l, p.tm)}<b>${q.i === room.id ? 'You' : nm(q)}</b></span>`).join('')}</div></section>
       <ol class="rules">${x.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
       ${g.hit.filter(([i]) => i !== room.id).map(([i, c]) => `<p class="hint">${first(i)} ${who(i)?.a ? 'is' : 'was'} sabotaged: ${CURSES[c].name}</p>`).join('')}`, 'intro' + g.r,
       ready ? `<p class="hint" role="status">${wait.length ? `Waiting for ${wait.length <= 3 ? wait.map((q) => esc(q.n)).join(', ') : wait.length + ' guests'}` : 'Here we go'}</p>${b('try', 'Practice while you wait', 'plain')}` : `<div class="two">${known ? b('try', 'Practice', 'plain') + b('ready', 'I’m ready') : b('ready', 'Skip, I’m ready', 'plain') + b('try', 'Practice')}</div><p class="hint">${n.filter((q) => q.r).length} of ${n.length} ready</p>`];
@@ -87,7 +89,7 @@ const SCREEN = {
     return [`<div class="mid"><h2 class="huge">Time!</h2>${d === undefined || x.judge ? '' : `<p class="big">${count(d, x)}</p>`}<p>Adding up everybody’s score...</p></div>${bars(g)}`, 'count' + g.r];
   },
   show(g) {
-    const r = g.res, x = game(g), p = me(), got = r.gain[p.i], on = g.p.filter((q) => q.a), T = r.order.length;
+    const r = g.res, x = game(g), p = me(), got = r.gain[p.i], on = people(g.p).filter((q) => q.a), T = r.order.length;
     return [`<p class="eyebrow">${x.name}</p><h2 class="huge">${r.avg[r.order[0]] > 0 ? (r.place[r.order[1]] === 0 ? 'It’s a tie!' : `Team ${TEAMS[r.order[0]].name} wins!`) : 'Nobody scored'}</h2>
       ${p.tm === null ? '' : `<div class="purse"><b>${got ? '+' + cash(got) : cash(0)}</b><span>You got ${count(p.sc ?? 0, x)}. That makes ${cash(p.m)}.</span></div>`}
       <ol class="table">${r.order.map((t) => { const mates = inGame(g).filter((q) => q.tm === t); return `<li style="--t:${TEAMS[t].c};--d:${TEAMS[t].d}"><div><b>${TEAMS[t].name}</b><em>${r.avg[t]} on average</em><strong>${r.avg[t] > 0 && PRIZE[T][r.place[t]] ? '+' + cash(PRIZE[T][r.place[t]] * r.x) : ''}</strong></div><p>${mates.slice(0, 12).map((q) => pic(q.l, t)).join('')}${mates.length > 12 ? `<i>+${mates.length - 12}</i>` : ''}</p></li>`; }).join('')}</ol>
@@ -96,9 +98,9 @@ const SCREEN = {
       room.mine.nx === g.r ? `<p class="hint">${on.filter((q) => q.r).length} of ${on.length} want to move on</p>` : b('next', g.r === g.of - 1 ? 'Who gets the room?' : 'Next') + `<p class="hint">Moves on when more than half press it</p>`];
   },
   vote(g) {
-    const vt = mine('vt'), left = Math.max(0, Math.ceil((g.to - room.now()) / 1000)), on = g.p.filter((p) => p.a);
+    const vt = mine('vt'), left = Math.max(0, Math.ceil((g.to - room.now()) / 1000)), on = people(g.p).filter((p) => p.a);
     return [`<p class="eyebrow">Complaint box <span class="clock">${left}</span></p><h2 class="huge">Who gets sabotaged?</h2><p>${g.p.length > SLOW ? 'The guests with the most complaints suffer' : 'The guest with the most complaints suffers'} in the next game. Nobody sees who you picked.</p>
-      <ul class="stand">${rich(g).map((p) => { const no = p.i === room.id ? 'You' : g.last.includes(p.i) ? 'Had it last game' : ''; return `<li><button data-do="vote" data-v="${p.i}" aria-pressed="${vt === p.i}" ${no ? 'disabled' : ''}><i>${rank(g, p)}</i>${pic(p.l)}<b>${esc(p.n)}${no ? `<small>${no}</small>` : ''}</b><strong>${cash(p.m)}</strong></button></li>`; }).join('')}</ul>`, 'vote' + g.r,
+      <ul class="stand">${rich(g).map((p) => { const no = p.i === room.id ? 'You' : g.last.includes(p.i) ? 'Had it last game' : ''; return `<li><button data-do="vote" data-v="${p.i}" aria-pressed="${vt === p.i}" ${no ? 'disabled' : ''}><i>${rank(g, p)}</i>${pic(p.l)}<b>${nm(p)}${no ? `<small>${no}</small>` : ''}</b><strong>${cash(p.m)}</strong></button></li>`; }).join('')}</ul>`, 'vote' + g.r,
       `<p class="hint" role="status">${vt ? `Complaint filed about ${first(vt)}. ` : 'Tap a guest. '}${on.filter((p) => p.r).length} of ${on.length} voted</p>`];
   },
   curse(g) {
@@ -108,7 +110,7 @@ const SCREEN = {
   end(g) {
     const l = rich(g), win = l.filter((p) => p.m === l[0].m);
     return [`<p class="eyebrow">Checking in</p><h2 class="huge">${win.length > 1 ? 'They share the room!' : win[0].i === room.id ? 'You get the room!' : `${esc(win[0].n)} gets the room!`}</h2><div class="room">${win.slice(0, 3).map((p) => pic(p.l)).join('')}<svg viewBox="0 0 320 110" aria-hidden="true"><path d="M20 20Q20 4 36 4H284Q300 4 300 20V60H20Z" fill="#7d2f43"/><rect x="42" y="30" width="108" height="40" rx="16" fill="#fff"/><rect x="170" y="30" width="108" height="40" rx="16" fill="#f3ead9"/><path d="M8 62Q160 44 312 62V104H8Z" fill="#1f9e9a"/><path d="M8 62Q160 44 312 62V74Q160 56 8 74Z" fill="#f7dcb4"/><path d="M14 104h16v6H14zM290 104h16v6h-16z" fill="#3a1630"/></svg></div><p class="sleep">${win.length > 1 ? '' : `${cash(win[0].m)}. Everybody else sleeps in the lobby.`}</p>
-      <ul class="stand">${l.map((p) => `<li><div><i>${rank(g, p)}</i>${pic(p.l)}<b>${p.i === room.id ? 'You' : esc(p.n)}</b><strong>${cash(p.m)}</strong></div></li>`).join('')}</ul>`, 'end',
+      <ul class="stand">${l.map((p) => `<li><div><i>${rank(g, p)}</i>${pic(p.l)}<b>${p.i === room.id ? 'You' : nm(p)}</b><strong>${cash(p.m)}</strong></div></li>`).join('')}</ul>`, 'end',
       boss() ? b('again', 'Play again') : `<p class="hint">${esc(g.p.find((p) => p.i === g.boss)?.n || 'The host')} can start another night</p>`];
   },
   arcade() { return [`<h2 class="huge">Practice games</h2><p>Try any of them, with a sabotage if you dare. Nothing counts here.</p><label class="field"><span>Sabotage</span><select id="with"><option value="">None</option>${Object.entries(CURSES).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('')}</select></label><ul class="menu">${Object.entries(GAMES).map(([k, x]) => `<li><button data-do="free" data-v="${k}"><b>${x.name}</b><span>${x.place}</span></button></li>`).join('')}</ul>`, 'arcade', b('home', 'Back', 'plain')]; }
@@ -191,8 +193,8 @@ function openSheet(kind) { sheet = kind; over.hidden = false; drawSheet(); over.
 function closeSheet() { sheet = null; over.hidden = true; }
 function drawSheet() {
   const g = G(); let h = '';
-  if (sheet === 'help') h = `<h2>How to play</h2><h3>The goal</h3><p>Be the richest guest after the last game. Only one of you gets the room.</p><h3>Every game</h3><p>The hotel deals new teams. Everybody plays the same mini game on their own phone at the same time, for about half a minute. The team with the best average wins, so small teams aren’t worse off.</p><h3>The money</h3><p>Everybody on the winning team gets $100. With three or four teams, second and third get some too. The three best guests overall get $50, $30 and $20 more. The last game pays double.</p><h3>Sabotage</h3><p>After each game everybody complains about one guest. The guest with the most complaints plays the next game with something wrong: upside down, in the dark, with a seagull. If it’s a tie, the richer guest gets it. With more than 12 guests, more than one is picked. Nobody gets it twice in a row, and winning while sabotaged pays $50 extra.</p><h3>Practice</h3><p>Before each game you can practice. The game starts when everybody is ready, or after half a minute once more than half are.</p><h3>On your phones</h3><p>3 to 40 guests, each with their own phone. You can join halfway: you start level with the poorest guest. If the phone that opened the room leaves, another one takes over.</p>`;
-  else if (sheet === 'room' && g) h = `<h2>Room ${room.code}</h2><p>${g.p.filter((p) => p.a).length} guests are here.</p>${b('invite', 'Send the invite link')}${b('leave', 'Leave the hotel', 'plain')}`;
+  if (sheet === 'help') h = `<h2>How to play</h2><h3>The goal</h3><p>Be the richest guest after the last game. Only one of you gets the room.</p><h3>Every game</h3><p>The hotel deals new teams. Everybody plays the same mini game on their own phone at the same time, for about half a minute. The team with the best average wins, so small teams aren’t worse off.</p><h3>The money</h3><p>Everybody on the winning team gets $100. With three or four teams, second and third get some too. The three best guests overall get $50, $30 and $20 more. The last game pays double.</p><h3>Sabotage</h3><p>After each game everybody complains about one guest. The guest with the most complaints plays the next game with something wrong: upside down, in the dark, with a seagull. If it’s a tie, the richer guest gets it. With more than 12 guests, more than one is picked. Nobody gets it twice in a row, and winning while sabotaged pays $50 extra.</p><h3>Practice</h3><p>Before each game you can practice. The game starts when everybody is ready, or after half a minute once more than half are.</p><h3>Bots</h3><p>Whoever opens the room can add bots before the start. They play, win money and can be sabotaged, but they never vote when two or more people play, and they never hurry you along.</p><h3>On your phones</h3><p>3 to 40 guests, bots included. Everybody uses their own phone. You can join halfway: you start level with the poorest guest. If the phone that opened the room leaves, another one takes over.</p>`;
+  else if (sheet === 'room' && g) h = `<h2>Room ${room.code}</h2><p>${people(g.p).filter((p) => p.a).length} people are here.</p>${b('invite', 'Send the invite link')}${b('leave', 'Leave the hotel', 'plain')}`;
   else if (sheet === 'look') h = `<h2>Pick your guest</h2><div class="looks">${[...Array(LOOKS).keys()].map((l) => { const o = g?.p.find((p) => p.l === l && p.i !== room.id); return `<button data-do="wear" data-v="${l}" aria-label="${lookName(l)}" aria-pressed="${me()?.l === l}" ${o ? 'disabled' : ''}>${pic(l)}</button>`; }).join('')}</div>`;
   put(over, `<div class="sheet"><button class="x" data-do="close" aria-label="Close">✕</button>${h}</div>`, 'sheet-' + sheet);
 }
@@ -203,11 +205,11 @@ const DO = {
   open() { if (!readName()) return; const id = newId(); enter(newCode(), { id, g: newGame(id, name, look) }); },
   join() { const c = ($('#typed').value || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { msg = 'The code has four letters.'; return render(); } if (readName()) enter(c); },
   back() { const k = kept.get(); if (k) enter(k.code, k); },
-  solo() { name ||= 'You'; const typed = $('#name')?.value.trim(); if (typed) readName(); const id = newId(), g = newGame(id, name, look); g.of = 5; ['Goose', 'Eevee', 'Sydney', 'Waffles', 'Big Tony', 'Maxine', 'Jo'].forEach((n, i) => { const p = person('bot' + i, freeName(g, n), 0, i + 1, 1); p.l = freeLook(g, (look + 7 * (i + 1)) % 48); g.p.push(p); }); enter('SOLO', { id, g }); },
+  solo() { name ||= 'You'; const typed = $('#name')?.value.trim(); if (typed) readName(); const id = newId(), g = newGame(id, name, look); g.of = 3; setBots(g, 7); enter('SOLO', { id, g }); },
   arcade() { free = 1; render(); }, home() { free = null; render(); }, free(v) { free = $('#with').value || 1; practice(v, $('#with').value || null); },
   untry() { trying = null; stage.stop(); render(); }, again1() { practice(trying.id, trying.curse); }, try() { const g = G(); practice(g.list[g.r], myCurse()); },
   ready() { if (trying) { trying = null; stage.stop(); } room.set({ rd: G().r }); }, next() { room.set({ nx: G().r }); }, vote(v) { room.set({ vt: [G().r, v] }); SFX.tap(); },
-  of(v) { cmd('of', +v); }, start() { if (G().p.filter((p) => p.a).length >= LEAST) { room.mine = { n: room.mine.n, l: room.mine.l, cmd: room.mine.cmd }; cmd('start'); } }, again() { cmd('lobby'); }, out(v) { cmd('out', v); },
+  of(v) { cmd('of', +v); }, bots(v) { cmd('bots', G().p.filter((p) => p.b).length + +v); }, start() { if (G().p.filter((p) => p.a).length >= LEAST) { room.mine = { n: room.mine.n, l: room.mine.l, cmd: room.mine.cmd }; cmd('start'); } }, again() { cmd('lobby'); }, out(v) { cmd('out', v); },
   look() { openSheet('look'); }, wear(v) { look = +v; store.set('look', look); room.set({ l: look }); closeSheet(); }, close: closeSheet, leave() { closeSheet(); leave(); },
   async invite(_, el) { const url = location.origin + location.pathname + '#' + room.code; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ title: 'No Vacancy', text: `Check in with the code ${room.code}`, url }); await navigator.clipboard.writeText(url); el.textContent = 'Link copied'; setTimeout(() => { el.textContent = 'Send the invite link'; }, 1800); } catch {} }
 };
